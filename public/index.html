@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1" />
+  <meta name="theme-color" content="#12052e" />
+  <title>Men Aqlliman! 🧠</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Bangers&family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="bg" aria-hidden="true">
+    <span class="blob b1"></span><span class="blob b2"></span><span class="blob b3"></span>
+    <div class="stars"></div>
+    <div class="grid-floor"></div>
+  </div>
+
+  <button id="btn-sound" class="icon-btn" title="Ovoz">🔊</button>
+
+  <!-- ===== BOSHLANISH: ism va personaj ===== -->
+  <section id="screen-start" class="screen">
+    <div class="logo"><span>MEN</span> <span class="logo-big">AQLLIMAN!</span><span class="logo-brain">🧠</span></div>
+    <p class="tagline">Hammadan aqlli ekaningni isbotla! 😏</p>
+    <div class="card">
+      <label class="lbl">Isming:</label>
+      <input id="inp-name" maxlength="16" placeholder="Masalan: Javohir" autocomplete="off" />
+      <label class="lbl">Personajingni tanla:</label>
+      <div id="avatar-pick" class="avatar-pick"></div>
+      <button id="btn-save-profile" class="btn btn-big btn-yellow">Boshladik! 🚀</button>
+    </div>
+  </section>
+
+  <!-- ===== MENYU ===== -->
+  <section id="screen-menu" class="screen">
+    <div class="me-header" id="me-header" role="button" tabindex="0" title="Profilni ochish">
+      <div class="me-avatar" id="me-avatar"></div>
+      <div class="me-info">
+        <div class="me-name" id="me-name"></div>
+        <div class="me-title" id="me-title"></div>
+        <div class="xp-bar"><div id="xp-fill"></div></div>
+        <div class="xp-text" id="xp-text"></div>
+      </div>
+      <div class="me-side">
+        <div class="me-streak" id="me-streak" title="Kunlik olov"></div>
+        <span class="me-open">Profil ›</span>
+      </div>
+    </div>
+
+    <div class="menu-grid">
+      <button class="menu-btn mb-red" data-go="duel"><span class="mb-ico" data-icon="duel"></span><b>DUEL</b><small>Do'stingni chaqir 1ga1</small></button>
+      <button class="menu-btn mb-purple" data-go="bot"><span class="mb-ico" data-icon="bot"></span><b>BOTGA QARSHI</b><small>Robo-Sensei'ni yeng</small></button>
+      <button class="menu-btn mb-blue" data-go="group"><span class="mb-ico" data-icon="group"></span><b>GURUH JANGI</b><small>3–8 kishi, kim eng aqlli?</small></button>
+      <button class="menu-btn mb-yellow" data-go="solo"><span class="mb-ico" data-icon="solo"></span><b>DAHO ZINAPOYASI</b><small>15 savol — cho'qqiga chiq!</small></button>
+      <button class="menu-btn mb-green" data-go="daily"><span class="mb-ico" data-icon="daily"></span><b>KUNLIK SAVOL</b><small>Bugun necha % topdi?</small></button>
+      <button class="menu-btn mb-pink" data-go="leaderboard"><span class="mb-ico" data-icon="trophy"></span><b>REYTING</b><small>Kim birinchi?</small></button>
+    </div>
+
+    <div class="card join-card">
+      <b>🔑 Do'sting kod yubordimi?</b>
+      <div class="row">
+        <input id="inp-code" maxlength="6" placeholder="KOD" autocomplete="off" />
+        <button id="btn-join" class="btn btn-blue">Kirish</button>
+      </div>
+    </div>
+    <button class="btn btn-purple btn-big profile-cta" data-go="profile">👤 PROFIL VA NISHONLAR</button>
+  </section>
+
+  <!-- ===== LOBBI (xona) ===== -->
+  <section id="screen-lobby" class="screen">
+    <button class="back" data-back>← Chiqish</button>
+    <h2 class="manga-h" id="lobby-title">⚔️ DUEL XONASI</h2>
+    <div class="card code-card" id="code-card">
+      <small>Xona kodi</small>
+      <div class="room-code" id="room-code">------</div>
+      <div class="row wrap">
+        <button class="btn btn-small" id="btn-copy">📋 Nusxa</button>
+        <button class="btn btn-small btn-blue" id="btn-tg">✈️ Telegram</button>
+        <button class="btn btn-small btn-green" id="btn-share-link">📤 Ulashish</button>
+      </div>
+    </div>
+    <div id="lobby-players" class="lobby-players"></div>
+    <p class="hint" id="lobby-hint"></p>
+    <button id="btn-start" class="btn btn-big btn-yellow">BOSHLASH! ⚡</button>
+  </section>
+
+  <!-- ===== O'YIN (duel / guruh / bot) ===== -->
+  <section id="screen-game" class="screen">
+    <div class="arena" id="arena"></div>
+    <div class="q-card card" id="q-card">
+      <div class="q-top">
+        <span class="q-cat" id="q-cat"></span>
+        <span class="q-num" id="q-num"></span>
+      </div>
+      <div class="timer"><div id="timer-fill"></div><span id="timer-num"></span></div>
+      <div class="q-text" id="q-text"></div>
+      <div class="options" id="options"></div>
+      <div class="fact" id="fact"></div>
+    </div>
+    <div class="emoji-bar" id="emoji-bar"></div>
+  </section>
+
+  <!-- ===== O'YIN OXIRI ===== -->
+  <section id="screen-end" class="screen">
+    <div id="end-content"></div>
+    <div class="row wrap center">
+      <button id="btn-rematch" class="btn btn-big btn-red">🔁 REVANSH!</button>
+      <button id="btn-card" class="btn btn-big btn-yellow">📸 Natija kartasi</button>
+    </div>
+    <button class="link-btn" data-back>🏠 Menyuga</button>
+  </section>
+
+  <!-- ===== SOLO: DAHO ZINAPOYASI ===== -->
+  <section id="screen-solo" class="screen">
+    <button class="back" data-back>← Menyu</button>
+    <div class="solo-wrap">
+      <div class="solo-main">
+        <div class="solo-hero">
+          <div class="solo-avatar" id="solo-avatar"></div>
+          <div class="solo-status">
+            <div class="solo-level" id="solo-level"></div>
+            <div class="solo-points" id="solo-points"></div>
+          </div>
+        </div>
+        <div class="lifelines">
+          <button class="life" id="ll-5050" title="Ikkita noto'g'ri javobni olib tashlash">50:50</button>
+          <button class="life" id="ll-aud" title="Auditoriya fikri">👥</button>
+          <button class="life" id="ll-freeze" title="Vaqtni to'xtatish">⏸️</button>
+          <button class="life life-stop" id="ll-stop" title="Yig'ilgan ochko bilan to'xtash">🏳️</button>
+        </div>
+        <div class="q-card card">
+          <div class="q-top"><span class="q-cat" id="s-cat"></span><span class="q-num" id="s-num"></span></div>
+          <div class="timer"><div id="s-timer-fill"></div><span id="s-timer-num"></span></div>
+          <div class="q-text" id="s-text"></div>
+          <div class="audience" id="audience"></div>
+          <div class="options" id="s-options"></div>
+          <div class="fact" id="s-fact"></div>
+        </div>
+      </div>
+      <ol class="ladder" id="ladder" reversed></ol>
+    </div>
+  </section>
+
+  <!-- ===== KUNLIK SAVOL ===== -->
+  <section id="screen-daily" class="screen">
+    <button class="back" data-back>← Menyu</button>
+    <h2 class="manga-h">📅 KUNLIK SAVOL</h2>
+    <p class="hint" id="daily-date"></p>
+    <div class="q-card card">
+      <div class="q-top"><span class="q-cat" id="d-cat"></span><span class="q-num">Faqat 1 urinish!</span></div>
+      <div class="q-text" id="d-text"></div>
+      <div class="options" id="d-options"></div>
+      <div class="fact" id="d-fact"></div>
+    </div>
+    <div class="daily-stats" id="daily-stats"></div>
+  </section>
+
+  <!-- ===== REYTING ===== -->
+  <section id="screen-leaderboard" class="screen">
+    <button class="back" data-back>← Menyu</button>
+    <h2 class="manga-h">🏆 ENG AQLLILAR</h2>
+    <p class="hint" id="lb-hint"></p>
+    <div id="lb-list" class="lb-list"></div>
+  </section>
+
+  <!-- ===== PROFIL ===== -->
+  <section id="screen-profile" class="screen">
+    <button class="back" data-back>← Menyu</button>
+    <div class="prof-hero" id="prof-hero"></div>
+    <div class="stats-grid" id="stats-grid"></div>
+    <h3 class="manga-h small">🎖️ NISHONLAR</h3>
+    <div class="badges" id="badges"></div>
+    <h3 class="manga-h small">✏️ PROFILNI TAHRIRLASH</h3>
+    <div class="card">
+      <label class="lbl">Ism:</label>
+      <input id="prof-name" maxlength="16" />
+      <label class="lbl">Personaj:</label>
+      <div id="prof-avatar-pick" class="avatar-pick"></div>
+      <button id="btn-prof-save" class="btn btn-yellow">Saqlash ✅</button>
+    </div>
+  </section>
+
+  <!-- Effektlar qatlami -->
+  <div id="fx"></div>
+  <div id="burst"></div>
+  <div id="toast"></div>
+
+  <!-- Natija kartasi oynasi -->
+  <div id="modal" class="modal hidden">
+    <div class="modal-box">
+      <canvas id="share-canvas" width="1080" height="1350"></canvas>
+      <div class="row wrap center">
+        <button class="btn btn-green" id="btn-share-img">📤 Ulashish</button>
+        <button class="btn btn-yellow" id="btn-download">⬇️ Yuklab olish</button>
+        <button class="btn" id="btn-modal-close">✖️</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://telegram.org/js/telegram-web-app.js" async></script>
+  <script src="firebase-config.js"></script>
+  <script src="questions.js"></script>
+  <script src="engine.js"></script>
+  <script src="avatars.js"></script>
+  <script src="stickers.js"></script>
+  <script src="backend.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

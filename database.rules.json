@@ -1,0 +1,40 @@
+{
+  "rules": {
+    "players": {
+      ".read": true,
+      ".indexOn": ["xp"],
+      "$uid": {
+        ".write": "auth != null && auth.uid === $uid",
+        ".validate": "newData.hasChildren(['name', 'avatar', 'xp']) && newData.child('name').isString() && newData.child('name').val().length <= 16 && newData.child('avatar').isString() && newData.child('xp').isNumber() && newData.child('xp').val() >= 0 && newData.child('xp').val() < 10000000"
+      }
+    },
+    "rooms": {
+      "$code": {
+        ".read": "auth != null",
+        ".write": "auth != null"
+      }
+    },
+    "solo": {
+      ".read": true,
+      "hist": {
+        "$level": {
+          ".write": "auth != null",
+          ".validate": "newData.isNumber()"
+        }
+      }
+    },
+    "daily": {
+      "$date": {
+        ".read": true,
+        "stats": {
+          ".write": "auth != null"
+        },
+        "answers": {
+          "$uid": {
+            ".write": "auth != null && auth.uid === $uid && !data.exists()"
+          }
+        }
+      }
+    }
+  }
+}
