@@ -93,6 +93,7 @@ function start(S, now, sends, assets) {
   for (const m of human(S)) {
     if (m.skins) g.skins[m.id] = m.skins;
     if (m.wish) g.prefs[m.id] = m.wish;
+    m.wish = null; // istak bir o'yinga — keyingisida qayta tanlanadi
   }
   S.g = g; S.log = []; S.awarded = false; S.autoAt = 0; S.games++;
   S.startedHumans = human(S).length;

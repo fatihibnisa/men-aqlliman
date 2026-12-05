@@ -81,7 +81,7 @@ function chooseVote(g, b) {
   Object.values(g.votes || {}).forEach((t) => t && (tally[t] = (tally[t] || 0) + 1));
   const lead = Object.keys(tally).sort((a, c) => tally[c] - tally[a])[0];
   const leadP = lead && P(g, +lead);
-  if (leadP && leadP.alive && leadP.id !== b.id && suspicion(g, b, leadP) > -10 && Math.random() < 0.35) return leadP.id;
+  if (leadP && leadP.alive && leadP.id !== b.id && suspicion(g, b, leadP) > -10 && Math.random() < (al.length <= 3 ? 0.75 : 0.35)) return leadP.id; // oz qolganda ovozlar tarqalib, o'yin cho'zilmasin
   return (mostSus(g, b, al) || pick(al)).id;
 }
 

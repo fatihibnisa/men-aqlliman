@@ -25,6 +25,7 @@ const EMO = {"⌨":"keys","🔁":"again","🔄":"reload","🔗":"link","📨":"i
   "🌄":"banner","✨":"sparkle","🥇":"gold","🥈":"silver","🥉":"bronze","🎉":"party","🎊":"party","🚀":"rocket","🚪":"door","👋":"wave","🤖":"bot","🔒":"lock","📢":"loud",
   "🪙":"coin","💰":"moneybag","🎁":"gift","🧪":"potion","🧲":"magnet","🎯":"target","👑":"vip","🛒":"shop","🏪":"shop","👤":"profile","🏆":"trophy","🌟":"starburst","💬":"chat","🌍":"globe",
   "🔥":"fire","⬆":"up","🏅":"medal","🎖":"rank","🧰":"items","🖼":"frame",
+  "🏘":"/ikon_mahalla.png","🏫":"/ikon_maktab.png","🎓":"/ikon_univer.png","💼":"/ikon_ofis.png",
   "🖥":"monitor","🛗":"lift","📊":"chart","📦":"box","🥀":"wilt","🚫":"ban"};
 const EMO_RE = new RegExp("(" + Object.keys(EMO).sort((a, b) => b.length - a.length).join("|") + ")\uFE0F?", "gu");
 const EMO_SKIP = new Set(["SCRIPT", "STYLE", "TEXTAREA", "INPUT", "OPTION", "SELECT", "TITLE"]);
@@ -35,7 +36,7 @@ function iconize(root) {
     const frag = document.createDocumentFragment(); let last = 0; EMO_RE.lastIndex = 0; let m;
     while ((m = EMO_RE.exec(n.data))) {
       if (m.index > last) frag.append(n.data.slice(last, m.index));
-      const im = document.createElement("img"); im.className = "ei"; im.alt = m[0]; im.src = `${IMG}ico/${EMO[m[1]]}.png`; frag.append(im);
+      const im = document.createElement("img"); im.className = "ei"; im.alt = m[0]; const v = EMO[m[1]]; im.src = v[0] === "/" ? IMG + v.slice(1) : `${IMG}ico/${v}.png`; frag.append(im);
       last = m.index + m[0].length;
     }
     if (last < n.data.length) frag.append(n.data.slice(last));
@@ -235,7 +236,7 @@ function renderHome() {
       ${avatar({ ...ME, frame: ME.equip.frame }, 58)}
       <div class="me-info">
         <div class="me-name">${ME.vip ? "👑 " : ""}${esc(ME.name)}</div>
-        <div class="me-rank">${RANK(ME.equip.rank).emoji} ${esc(RANK(ME.equip.rank).name)} · ${L.lvl}-daraja</div>
+        <div class="me-rank">${pic(RANK(ME.equip.rank).img, RANK(ME.equip.rank).emoji, "mini")} ${esc(RANK(ME.equip.rank).name)} · ${L.lvl}-daraja</div>
         <div class="xpbar"><i style="width:${Math.round((L.cur / L.need) * 100)}%"></i><span>${L.cur}/${L.need} XP</span></div>
       </div>
     </div>
@@ -394,8 +395,8 @@ function renderProfile() {
     <div class="h2">🎖️ Unvonlar</div>
     <div class="ranks">${S.RANKS.map((r) => `<button class="rank ${L.lvl >= r.lvl ? "open" : ""} ${ME.equip.rank === r.id ? "on" : ""}" data-rank="${r.id}">${pic(r.img, r.emoji)}<b>${esc(r.name)}</b><small>${L.lvl >= r.lvl ? (ME.equip.rank === r.id ? "✓ Tanlangan" : "Tanlash") : `🔒 ${r.lvl}-daraja`}</small></button>`).join("")}</div>
     <div class="h2">🧰 Mening narsalarim</div>
-    <div class="box">${ME.owned.map((id) => S.itemById(id)).filter(Boolean).map((it) => `<span class="own">${it.emoji} ${esc(it.name)}</span>`).join("")}
-      ${Object.entries(ME.boosts).filter(([, n]) => n > 0).map(([id, n]) => `<span class="own">${S.itemById(id).emoji} ${esc(S.itemById(id).name)} ×${n}</span>`).join("")}
+    <div class="box">${ME.owned.map((id) => S.itemById(id)).filter(Boolean).map((it) => `<span class="own">${pic(it.img, it.emoji, "mini")} ${esc(it.name)}</span>`).join("")}
+      ${Object.entries(ME.boosts).filter(([, n]) => n > 0).map(([id, n]) => `<span class="own">${pic(S.itemById(id).img, S.itemById(id).emoji, "mini")} ${esc(S.itemById(id).name)} ×${n}</span>`).join("")}
       ${ME.vip ? `<span class="own">👑 VIP: ${new Date(ME.vipUntil).toLocaleDateString()} gacha</span>` : ""}</div>
     <div class="h2">📜 Oxirgi o'yinlar</div>
     <div class="box">${ME.history.length ? ME.history.map((h) => `<div class="hrow">${h.won ? "🏆" : "▫️"} ${esc(THEMES[h.theme] ? THEMES[h.theme].roles[h.role].name : h.role)}<small>+${h.xp} XP · +${h.coins} 🪙</small></div>`).join("") : "Hali o'yin yo'q — boshlang! 🚀"}</div>`;
@@ -412,7 +413,7 @@ $("#view-profile").addEventListener("click", async (e) => {
 //  Ikkala holat ham bir xil "room" mantig'ida ishlaydi.
 // =====================================================
 let conn = null;        // { send(msg), close() }
-let ROOM = null, MYID = null, keyEls = {}, timerT = null;
+let ROOM = null, MYID = null, keyEls = {}, timerT = null, myWish = null, quickRetry = 0;
 
 function openGame() {
   $("#game").classList.remove("hidden");
@@ -455,7 +456,9 @@ function openLocal() {
 }
 
 // --- Onlayn xona (WebSocket)
-function openOnline(code) {
+function openOnline(code, retry = false) {
+  if (!retry) quickRetry = 0;
+  myWish = null;
   openGame();
   MYID = TGU ? TGU.id : DEV ? +DEV.uid : 0;
   let ws, closed = false, tries = 0, ping;
@@ -472,6 +475,7 @@ function openOnline(code) {
     };
   };
   conn = {
+    pub: code.startsWith("P"),
     send: (m) => ws && ws.readyState === 1 && ws.send(JSON.stringify(m)),
     close: () => { closed = true; clearInterval(ping); try { ws.close(); } catch {} },
   };
@@ -485,10 +489,20 @@ function onMsg(m) {
     ROOM = m.room;
     m.feed.forEach((x) => onMsg(x));
     renderRoom();
-  } else if (m.t === "room") { ROOM = m.room; renderRoom(); }
+  } else if (m.t === "room") {
+    if (ROOM && ROOM.ended && m.room.phase === "lobby") { $("#feed").innerHTML = ""; keyEls = {}; }
+    if (ROOM && ROOM.phase === "lobby" && m.room.phase !== "lobby") myWish = null;
+    ROOM = m.room; renderRoom();
+  }
   else if (m.t === "out") showOut(m.c);
   else if (m.t === "chat") showChat(m);
-  else if (m.t === "err") { toast(m.text); haptic("rigid"); }
+  else if (m.t === "err") {
+    if (conn && conn.pub && quickRetry < 3 && ROOM && !ROOM.members.some((x) => x.id === MYID)) {
+      quickRetry++; conn.close(); conn = null;
+      return api("quick").then((r) => (r.code ? openOnline(r.code, true) : toast(r.err || "Xato")));
+    }
+    toast(m.text); haptic("rigid");
+  }
   else if (m.t === "reward") showReward(m);
 }
 
@@ -564,7 +578,7 @@ function renderRoom() {
           <div class="seg th">${THEME_IDS.map((id) => `<button class="${id === ROOM.theme ? "on" : ""}" data-rt="${id}">${THEMES[id].title.split(" ")[0]}</button>`).join("")}</div>
           <button class="ghost-btn" data-bots="1">🤖 +1 bot</button><button class="ghost-btn" data-bots="3">🤖 +3</button>
         </div>` : ""}
-      ${ME && ME.boosts.wish ? `<div class="wish"><small>🎯 Rol istagi (${ME.boosts.wish}):</small><select id="wish"><option value="">Tanlanmagan</option>${Object.keys(MECH).map((m) => `<option value="${m}">${esc(THEMES[ROOM.theme].roles[m].name)}</option>`).join("")}</select></div>` : ""}
+      ${ME && ME.boosts.wish ? `<div class="wish"><small>🎯 Rol istagi (${ME.boosts.wish}):</small><select id="wish"><option value="">Tanlanmagan</option>${Object.keys(MECH).map((m) => `<option value="${m}" ${myWish === m ? "selected" : ""}>${esc(THEMES[ROOM.theme].roles[m].name)}</option>`).join("")}</select></div>` : ""}
       ${owner || ROOM.pub ? `<button class="big-btn" id="start-btn">BOSHLASH 🚀</button>` : `<p class="note">⏳ Xona egasi o'yinni boshlashini kuting...</p>`}`;
   } else if (ROOM.ended) {
     L.innerHTML = `<button class="big-btn" id="again-btn">🔁 Yana o'ynash</button> <button class="ghost-btn" id="exit-btn">Chiqish</button>`;
@@ -587,7 +601,7 @@ $("#g-lobby").addEventListener("click", (e) => {
     else { navigator.clipboard && navigator.clipboard.writeText(link); toast("🔗 Havola nusxalandi"); }
   }
 });
-$("#g-lobby").addEventListener("change", (e) => { if (e.target.id === "wish") conn.send({ t: "wish", mech: e.target.value || null }); });
+$("#g-lobby").addEventListener("change", (e) => { if (e.target.id === "wish" && conn) { myWish = e.target.value || null; conn.send({ t: "wish", mech: myWish }); } });
 
 function updateBar() {
   if (!ROOM) return;
@@ -607,7 +621,10 @@ function updateBar() {
 $("#btn-skip").addEventListener("click", () => {
   if (!conn || !conn.local || !conn.SR.g) return;
   haptic();
-  conn.SR.g.deadline = Date.now();
+  // Botlar avval darhol harakat qilib olsin, keyin bosqich tugaydi
+  const g = conn.SR.g, now = Date.now();
+  if (g.ai && g.ai.m) for (const m of Object.values(g.ai.m)) if (!m.acted) m.actAt = Math.min(m.actAt || now, now);
+  g.deadline = Math.min(g.deadline, now + 1200);
 });
 
 function revealRole(photo, text) {
