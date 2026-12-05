@@ -586,7 +586,7 @@ function endGame(g, w) {
     .join("\n");
   g.winners = [...winners];
   return [{
-    t: "send", to: g.chatId, photo: imgUrl(g, t.cover),
+    t: "send", to: g.chatId, photo: imgUrl(g, w.side === "good" ? t.winGood : w.side === "evil" ? t.winEvil : t.cover),
     text: `🏁 <b>O'yin tugadi!</b>\n\n${title}\n\n<b>Kim kim edi:</b>\n${list}\n\nYana o'ynaymizmi? /oyin`,
   }];
 }

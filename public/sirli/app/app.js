@@ -51,7 +51,7 @@ const picHTML = (m, big = false) => {
 
 // ---------------- Mavzu tanlash ----------------
 function renderThemes() {
-  $("#themes").innerHTML = THEME_IDS.map((id) => `<button class="chip ${id === themeId ? "on" : ""}" data-t="${id}">${THEMES[id].title}</button>`).join("");
+  $("#themes").innerHTML = THEME_IDS.map((id) => `<button class="chip ${id === themeId ? "on" : ""}" data-t="${id}"><img src="${IMG}${THEMES[id].icon}" alt="">${THEMES[id].title.replace(/^\S+\s/, "")}</button>`).join("");
 }
 $("#themes").addEventListener("click", (e) => {
   const b = e.target.closest("[data-t]");
@@ -74,7 +74,7 @@ function renderRoles() {
       html += `<button class="card ${s}" data-m="${m}">
         <div class="pic">${picHTML(m)}</div>
         ${r.img ? "" : `<span class="soon">rasm tez kunda</span>`}
-        <div class="meta"><div class="nm">${r.emoji} ${esc(r.name)}</div><div class="tag">${WHEN(m)}</div></div>
+        <div class="meta"><div class="nm">${esc(r.name)}</div><div class="tag">${WHEN(m)}</div></div>
       </button>`;
     }
     html += "</div>";
@@ -94,7 +94,7 @@ function openRole(m) {
     <div class="hero">${picHTML(m, true)}<button class="close" data-close>✕</button></div>
     <div class="body">
       <span class="badge">${s === "neutral" ? "🎭 Yolg'iz" : s === "good" ? "😇 " + esc(t.team.good) : "😈 " + esc(t.team.evil)}</span>
-      <h2>${r.emoji} ${esc(r.name)}</h2>
+      <h2>${esc(r.name)}</h2>
       <p class="phrase">"${esc(r.phrase)}"</p>
       <div class="box"><b>📋 Nima qiladi</b>${esc(HOW[m])}</div>
       <div class="box"><b>⏰ Qachon</b>${WHEN(m)}</div>
@@ -109,27 +109,29 @@ $("#modal").addEventListener("click", (e) => {
 // ---------------- 📖 Qanday o'ynaladi ----------------
 function renderRules() {
   const t = T(), R = t.roles;
+  const ri = (r) => `<img class="ri" src="${IMG}${r.img}" alt="">`;
+  const ni = (r) => `<img src="${IMG}${r.img}" alt="">`;
   const steps = [
     ["📝", "Ro'yxat", `Guruhda <b>/oyin</b> deb yozing va mavzuni tanlang. Hamma <b>✋ Qo'shilish</b> tugmasini bosib, botda Start bosadi. Kamida 4 kishi kerak.`, t.cover],
-    ["🎭", "Yashirin rol", `Har kimga shaxsiy chatda roli keladi — rasmi va vazifasi bilan. Uni hech kimga ko'rsatmang! 🤫 Masalan: ${R.tergovchi.emoji} <b>${esc(R.tergovchi.name)}</b> yoki ${R.boshliq.emoji} <b>${esc(R.boshliq.name)}</b>.`, R.tergovchi.img],
-    ["🌙", t.night, `Guruh jim bo'ladi. Rollar shaxsiy chatda tugmalar orqali harakat qiladi: ${esc(t.team.evil)} birovni chiqaradi, ${R.tergovchi.emoji} tekshiradi, ${R.himoyachi.emoji} himoya qiladi...`, t.nightImg],
+    ["🎭", "Yashirin rol", `Har kimga shaxsiy chatda roli keladi — rasmi va vazifasi bilan. Uni hech kimga ko'rsatmang! 🤫 Masalan: ${ri(R.tergovchi)} <b>${esc(R.tergovchi.name)}</b> yoki ${ri(R.boshliq)} <b>${esc(R.boshliq.name)}</b>.`, R.tergovchi.img],
+    ["🌙", t.night, `Guruh jim bo'ladi. Rollar shaxsiy chatda tugmalar orqali harakat qiladi: ${esc(t.team.evil)} birovni chiqaradi, ${ri(R.tergovchi)} tekshiradi, ${ri(R.himoyachi)} himoya qiladi...`, t.nightImg],
     ["🌅", "Tong", "Bot guruhga tunda nima bo'lganini kulgili hikoya qilib beradi: kim chiqdi, uning roli nima edi.", t.morningImg],
     ["🗣️", t.day, "Hamma gaplashadi: ayblaydi, himoyalanadi, qasam ichadi 😄 Kim yolg'on gapiryapti?", null],
     ["🗳️", "Ovoz berish", "Tugmalar orqali ovoz beriladi. Eng ko'p ovoz olgan odam chiqariladi. Kim kimga ovoz bergani hammaga ko'rinadi.", null],
     ["🔁", "Yana tun", "Shunday qilib tun va kun almashib turadi, toki bir tomon yutmaguncha.", null],
   ];
   let html = `<div class="hero-banner"><img src="${IMG}${t.cover}" alt=""><div class="ov"><h1>${t.title}</h1><p>Kim yovuz? Topa olasanmi? 🕵️</p></div></div>`;
-  html += steps.map(([ic, h, p, img], i) => `<div class="step"><div class="num">${ic}</div><div><h3>${i + 1}. ${esc(h)}</h3><p>${p}</p>${img ? `<img src="${IMG}${img}" alt="" loading="lazy">` : ""}</div></div>`).join("");
+  html += steps.map(([ic, h, p, img], i) => `<div class="step"><div class="num">${i + 1}</div><div><h3>${esc(h)}</h3><p>${p}</p>${img ? `<img src="${IMG}${img}" alt="" loading="lazy">` : ""}</div></div>`).join("");
   html += `<div class="h2">🏆 Kim yutadi?</div>
-    <div class="step"><div class="num" style="background:linear-gradient(135deg,#2ed3a1,#16a37a);box-shadow:0 4px 0 #0d6e52">😇</div><div><h3>${esc(t.team.good)}</h3><p>Barcha yovuzlarni topib chiqarsa.</p></div></div>
-    <div class="step"><div class="num">😈</div><div><h3>${esc(t.team.evil)}</h3><p>Soni qolganlarga tenglashsa.</p></div></div>
-    <div class="step"><div class="num" style="background:linear-gradient(135deg,#ffb340,#ff7a1a);box-shadow:0 4px 0 #b4530a">🎭</div><div><h3>Yolg'izlar</h3><p>${R.masxaraboz.emoji} ${esc(R.masxaraboz.name)} — ovoz bilan chiqarilsa; ${R.yolgiz.emoji} ${esc(R.yolgiz.name)} — oxirgi qolsa; ${R.omon.emoji} ${esc(R.omon.name)} — oxirigacha tirik qolsa.</p></div></div>`;
+    <div class="step"><div class="num" style="background:linear-gradient(135deg,#2ed3a1,#16a37a);box-shadow:0 4px 0 #0d6e52">${ni(R.rahbar)}</div><div><h3>${esc(t.team.good)}</h3><p>Barcha yovuzlarni topib chiqarsa.</p></div></div>
+    <div class="step"><div class="num">${ni(R.boshliq)}</div><div><h3>${esc(t.team.evil)}</h3><p>Soni qolganlarga tenglashsa.</p></div></div>
+    <div class="step"><div class="num" style="background:linear-gradient(135deg,#ffb340,#ff7a1a);box-shadow:0 4px 0 #b4530a">${ni(R.masxaraboz)}</div><div><h3>Yolg'izlar</h3><p>${ri(R.masxaraboz)} ${esc(R.masxaraboz.name)} — ovoz bilan chiqarilsa; ${ri(R.yolgiz)} ${esc(R.yolgiz.name)} — oxirgi qolsa; ${ri(R.omon)} ${esc(R.omon.name)} — oxirigacha tirik qolsa.</p></div></div>`;
   html += `<div class="h2">👥 Necha kishi — qaysi rollar</div><div class="box"><table class="counts">` +
     [4, 6, 8, 10, 13, 17].map((n) => {
       const roles = E.rolesFor(n);
       const cnt = {};
       roles.forEach((m) => (cnt[m] = (cnt[m] || 0) + 1));
-      return `<tr><td>${n} kishi</td><td>${Object.entries(cnt).map(([m, c]) => `${R[m].emoji}${c > 1 ? "×" + c : ""}`).join(" ")}</td></tr>`;
+      return `<tr><td>${n} kishi</td><td>${Object.entries(cnt).map(([m, c]) => `${ri(R[m])}${c > 1 ? "×" + c : ""}`).join(" ")}</td></tr>`;
     }).join("") + `</table></div>`;
   html += `<div class="h2">⌨️ Buyruqlar</div><div class="box">
     <b>/oyin</b> yangi o'yin · <b>/boshlash</b> darhol boshlash · <b>/uzaytir</b> +30 soniya · <b>/chiqish</b> ro'yxatdan chiqish · <b>/sinov</b> 3 ta sinov o'yinchi · <b>/rollar</b> · <b>/stop</b> (admin)</div>`;
@@ -231,8 +233,8 @@ function revealRole() {
   const r = THEMES[G.theme].roles[me.role], s = MECH[me.role].side;
   $("#reveal").innerHTML = `<div class="flip ${s}"><div class="face">
       <div class="pic">${r.img ? `<img src="${IMG}${r.img}" alt="">` : `<span class="emo">${r.emoji}</span>`}</div>
-      <div class="cap"><small>SENING ROLING</small><div>${r.emoji} ${esc(r.name)}</div></div>
-    </div><div class="face back">🎭</div></div><div class="hint">Bosib yoping</div>`;
+      <div class="cap"><small>SENING ROLING</small><div>${esc(r.name)}</div></div>
+    </div><div class="face back"><img src="${IMG}karta_orqa.jpg" alt=""></div></div><div class="hint">Bosib yoping</div>`;
   $("#reveal").classList.add("show");
   haptic("heavy");
 }

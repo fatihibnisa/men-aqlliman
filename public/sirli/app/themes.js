@@ -53,9 +53,9 @@ export const THEMES = {
   mahalla: {
     id: "mahalla",
     title: "🏘️ Mahalla siri",
-    cover: "fon_tun.jpg",
-    morningImg: "fon_kocha_kun.jpg",
-    nightImg: "fon_tun.jpg",
+    cover: "fon_mahalla_tun.jpg",
+    morningImg: "fon_tong.jpg",
+    nightImg: "fon_mahalla_tun.jpg",
     team: { good: "Mahalla", evil: "O'g'rilar to'dasi", neutral: "Yolg'iz" },
     night: "Tun",
     day: "Mahalla yig'ini",
@@ -238,5 +238,13 @@ export const THEMES = {
     },
   },
 };
+
+// Har bir rolga rasm (<mavzu>_<mexanika>.jpg), mavzu ikonkasi va g'alaba rasmlari
+for (const [id, t] of Object.entries(THEMES)) {
+  t.icon = `ikon_${id}.png`;
+  t.winGood = "fon_galaba_yaxshi.jpg";
+  t.winEvil = "fon_galaba_yomon.jpg";
+  for (const m of Object.keys(t.roles)) t.roles[m].img = `${id}_${m}.jpg`;
+}
 
 export const THEME_IDS = Object.keys(THEMES);
