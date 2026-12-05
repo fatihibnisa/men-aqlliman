@@ -272,10 +272,12 @@ const SHOP_TABS = [["coins", "⭐ Tanga"], ["frame", "🖼️ Ramka"], ["banner"
 function renderShop() {
   const owned = (id) => ME && ME.owned.includes(id);
   const equipped = (it) => ME && (ME.equip.frame === it.id || ME.equip.banner === it.id || (it.type === "skin" && ME.equip.skins[`${it.theme}_${it.mech}`] === it.img));
-  const items = S.ITEMS.filter((x) => (shopTab === "coins" ? x.type === "coins" : x.type === shopTab && (x.type !== "skin" || x.theme === themeId)));
+  const items0 = S.ITEMS.filter((x) => (shopTab === "coins" ? x.type === "coins" : x.type === shopTab && (x.type !== "skin" || x.theme === themeId)));
+  const items = shopTab === "skin" ? [...items0].sort((a, b) => Object.keys(MECH).indexOf(a.mech) - Object.keys(MECH).indexOf(b.mech) || (a.tier > b.tier ? 1 : -1)) : items0;
   const btn = (it) => {
     if (it.type === "coins" || it.type === "vip") return `<button class="buy star" data-star="${it.id}">⭐ ${it.stars}</button>`;
     if (it.type === "boost") return `<button class="buy" data-buy="${it.id}">${COINI} ${fmtN(it.price)}</button>${ME && ME.boosts[it.id] ? `<small class="have">Sizda: ${ME.boosts[it.id]}</small>` : ""}`;
+    if (it.soon) return `<button class="buy ghost" disabled>⏳ Tez kunda</button>`;
     if (owned(it.id)) return equipped(it) ? `<button class="buy on" data-equip="${it.id}">✓ Kiyilgan</button>` : `<button class="buy ghost" data-equip="${it.id}">Kiyish</button>`;
     return it.price ? `<button class="buy" data-buy="${it.id}">${COINI} ${fmtN(it.price)}</button>` : `<button class="buy star" data-star="${it.id}">⭐ ${it.stars}</button>`;
   };

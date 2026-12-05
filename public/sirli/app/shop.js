@@ -71,6 +71,8 @@ const SKINS = [
   ["ofis", "boshliq", "Qora-oltin Mister X"], ["ofis", "tergovchi", "Oltin HR"], ["ofis", "himoyachi", "Adolat qiroli"], ["ofis", "azo", "Reaktiv fleshkachi"],
 ];
 
+// Rasmi hali tayyor bo'lmagan skinlar — do'konda "Tez kunda"
+const SOON = new Set(["maktab_azo_1", "maktab_niqoblovchi_1", "maktab_aygoqchi_1", "maktab_masxaraboz_1", "maktab_yolgiz_1", "maktab_omon_1", "ofis_yolgiz_2", "ofis_omon_2"]);
 const MECHS = ["oddiy", "tergovchi", "himoyachi", "rahbar", "sirchi", "kuzatuvchi", "chalgituvchi", "qasoskor", "boglovchi", "boshliq", "azo", "niqoblovchi", "aygoqchi", "masxaraboz", "yolgiz", "omon"];
 
 export const ITEMS = [
@@ -79,12 +81,12 @@ export const ITEMS = [
   // Afsonaviy skinlar (har mavzuda 4 ta)
   ...SKINS.map(([theme, mech, name], i) => ({
     id: `sk_${theme}_${mech}`, type: "skin", tier: "L", theme, mech, name, emoji: "🌟",
-    price: i % 4 === 0 ? 0 : 2500, stars: i % 4 === 0 ? 60 : undefined, img: `skin_${theme}_${mech}.jpg`,
+    price: i % 4 === 0 ? 0 : 2500, stars: i % 4 === 0 ? 60 : undefined, img: `skin_${theme}_${mech}.jpg`, soon: true,
   })),
   // Har bir rol uchun 2 ta tangalik skin: 1 — Navro'z, 2 — Super qahramon
   ...["mahalla", "maktab", "univer", "ofis"].flatMap((theme) => MECHS.flatMap((mech) => [
-    { id: `sk_${theme}_${mech}_1`, type: "skin", tier: "A", theme, mech, name: "Navro'z", emoji: "🌷", price: 600, img: `skin_${theme}_${mech}_1.jpg` },
-    { id: `sk_${theme}_${mech}_2`, type: "skin", tier: "B", theme, mech, name: "Super qahramon", emoji: "🦸", price: 1000, img: `skin_${theme}_${mech}_2.jpg` },
+    { id: `sk_${theme}_${mech}_1`, type: "skin", tier: "A", theme, mech, name: "Navro'z", emoji: "🌷", price: 600, img: `skin_${theme}_${mech}_1.jpg`, soon: SOON.has(`${theme}_${mech}_1`) },
+    { id: `sk_${theme}_${mech}_2`, type: "skin", tier: "B", theme, mech, name: "Super qahramon", emoji: "🦸", price: 1000, img: `skin_${theme}_${mech}_2.jpg`, soon: SOON.has(`${theme}_${mech}_2`) },
   ])),
   { id: "xp2", type: "boost", name: "Ikki barobar XP", desc: "Keyingi 3 o'yinda XP ×2", emoji: "🧪", price: 300, img: "shop/ui_7.png", uses: 3 },
   { id: "coin2", type: "boost", name: "Ikki barobar tanga", desc: "Keyingi 3 o'yinda tanga ×2", emoji: "🧲", price: 300, img: "shop/ui_8.png", uses: 3 },
@@ -153,6 +155,7 @@ export function applyGame(p, r, now = Date.now()) {
 export function buy(p, id) {
   const it = itemById(id);
   if (!it || !it.price) return { ok: false, err: "Bu narsani tanga bilan olib bo'lmaydi" };
+  if (it.soon) return { ok: false, err: "Bu skin tez kunda chiqadi ⏳" };
   if (it.type !== "boost" && p.owned.includes(id)) return { ok: false, err: "Bu sizda bor" };
   if (p.coins < it.price) return { ok: false, err: "Tanga yetmaydi" };
   p.coins -= it.price;
