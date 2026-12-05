@@ -24,6 +24,7 @@ const EMO = {"⌨":"keys","🔁":"again","🔄":"reload","🔗":"link","📨":"i
   "💀":"skull","👻":"ghost","🤫":"shh","🦹":"villain","🕵":"detective","🎭":"masks","🌙":"night","☀":"day","🌅":"morning","🗣":"talk","🗳":"vote","🏁":"end",
   "🌄":"banner","✨":"sparkle","🥇":"gold","🥈":"silver","🥉":"bronze","🎉":"party","🎊":"party","🚀":"rocket","🚪":"door","👋":"wave","🤖":"bot","🔒":"lock","📢":"loud",
   "🪙":"coin","💰":"moneybag","🎁":"gift","🧪":"potion","🧲":"magnet","🎯":"target","👑":"vip","🛒":"shop","🏪":"shop","👤":"profile","🏆":"trophy","🌟":"starburst","💬":"chat","🌍":"globe",
+  "🔥":"fire","⬆":"up","🏅":"medal","🎖":"rank","🧰":"items","🖼":"frame",
   "🖥":"monitor","🛗":"lift","📊":"chart","📦":"box","🥀":"wilt","🚫":"ban"};
 const EMO_RE = new RegExp("(" + Object.keys(EMO).sort((a, b) => b.length - a.length).join("|") + ")\uFE0F?", "gu");
 const EMO_SKIP = new Set(["SCRIPT", "STYLE", "TEXTAREA", "INPUT", "OPTION", "SELECT", "TITLE"]);
