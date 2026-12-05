@@ -72,7 +72,7 @@ const SKINS = [
 ];
 
 // Rasmi hali tayyor bo'lmagan skinlar — do'konda "Tez kunda"
-const SOON = new Set(["maktab_azo_1", "maktab_niqoblovchi_1", "maktab_aygoqchi_1", "maktab_masxaraboz_1", "maktab_yolgiz_1", "maktab_omon_1", "ofis_yolgiz_2", "ofis_omon_2"]);
+const SOON = new Set([]);
 const MECHS = ["oddiy", "tergovchi", "himoyachi", "rahbar", "sirchi", "kuzatuvchi", "chalgituvchi", "qasoskor", "boglovchi", "boshliq", "azo", "niqoblovchi", "aygoqchi", "masxaraboz", "yolgiz", "omon"];
 
 export const ITEMS = [
