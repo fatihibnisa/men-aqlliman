@@ -13,6 +13,37 @@ try { tg && tg.ready(); tg && tg.expand(); tg && tg.setHeaderColor && tg.setHead
 
 const IMG = "../";
 const $ = (s) => document.querySelector(s);
+
+// ---------------- Emoji -> rasmli ikon (butun Mini App bo'ylab) ----------------
+const EMO = {"⌨":"keys","🔁":"again","🔄":"reload","🔗":"link","📨":"invite","📱":"phone","⏰":"clock","💡":"tip","📋":"list","📜":"scroll","📖":"book","📝":"note",
+  "⭐":"star","⏩":"skip","➤":"send","✕":"close","✅":"check","✓":"check","⏳":"wait","🔔":"bell","📚":"books","🎒":"bag","📞":"call","😬":"awk","🏠":"house",
+  "📒":"journal","💻":"laptop","🕴":"suit","☕":"coffee","🍽":"plate","❌":"x","🌻":"seeds","🐕":"dog","🧳":"suitcase","👴":"elder","🚶":"walk","👇":"down",
+  "😤":"angry","🙂":"calm","🙏":"please","👍":"like","🤨":"sus","👀":"eyes","😄":"lol","😅":"sweat","😊":"smile","😏":"smirk","😕":"sad","😢":"cry",
+  "🎬":"clap","✋":"hand","⛔":"stop","💥":"boom","📴":"offline","🤣":"rofl","🚨":"siren","🔍":"search","🔎":"search","😴":"sleep","😮‍💨":"phew","😱":"scream","🤔":"think",
+  "⚖":"tie","💔":"broken","💞":"love","🛡":"shield","🧿":"nazar","🤷":"shrug","😇":"angel","😈":"devil","🐺":"wolf","🤡":"clown","🤝":"allies","👥":"team",
+  "💀":"skull","👻":"ghost","🤫":"shh","🦹":"villain","🕵":"detective","🎭":"masks","🌙":"night","☀":"day","🌅":"morning","🗣":"talk","🗳":"vote","🏁":"end",
+  "🌄":"banner","✨":"sparkle","🥇":"gold","🥈":"silver","🥉":"bronze","🎉":"party","🎊":"party","🚀":"rocket","🚪":"door","👋":"wave","🤖":"bot","🔒":"lock","📢":"loud",
+  "🖥":"monitor","🛗":"lift","📊":"chart","📦":"box","🥀":"wilt","🚫":"ban"};
+const EMO_RE = new RegExp("(" + Object.keys(EMO).sort((a, b) => b.length - a.length).join("|") + ")\uFE0F?", "gu");
+const EMO_SKIP = new Set(["SCRIPT", "STYLE", "TEXTAREA", "INPUT", "OPTION", "SELECT", "TITLE"]);
+function iconize(root) {
+  const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, { acceptNode: (n) => (EMO_SKIP.has(n.parentNode && n.parentNode.nodeName) ? 2 : (EMO_RE.lastIndex = 0, EMO_RE.test(n.data) ? 1 : 2)) });
+  const list = []; while (w.nextNode()) list.push(w.currentNode);
+  for (const n of list) {
+    const frag = document.createDocumentFragment(); let last = 0; EMO_RE.lastIndex = 0; let m;
+    while ((m = EMO_RE.exec(n.data))) {
+      if (m.index > last) frag.append(n.data.slice(last, m.index));
+      const im = document.createElement("img"); im.className = "ei"; im.alt = m[0]; im.src = `${IMG}ico/${EMO[m[1]]}.png`; frag.append(im);
+      last = m.index + m[0].length;
+    }
+    if (last < n.data.length) frag.append(n.data.slice(last));
+    n.replaceWith(frag);
+  }
+}
+new MutationObserver((ms) => { for (const m of ms) for (const n of m.addedNodes) if (n.nodeType === 1) iconize(n); else if (n.nodeType === 3 && n.parentNode) iconize(n.parentNode); })
+  .observe(document.documentElement, { childList: true, subtree: true, characterData: false });
+document.addEventListener("DOMContentLoaded", () => iconize(document.body));
+if (document.body) iconize(document.body);
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const haptic = (t = "light") => { try { tg && tg.HapticFeedback && tg.HapticFeedback.impactOccurred(t); } catch (e) {} };
 const store = {
