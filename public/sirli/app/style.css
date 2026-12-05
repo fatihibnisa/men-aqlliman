@@ -369,3 +369,9 @@ body.in-game .tabs, body.in-game .top { display: none; }
 img.ei { width: 1.25em; height: 1.25em; vertical-align: -0.28em; margin: 0 .06em; object-fit: contain; display: inline-block; }
 .ti img.ei { width: 26px; height: 26px; vertical-align: middle; }
 button img.ei { pointer-events: none; }
+
+/* Adminga murojaat */
+.admin-btn { display: flex; align-items: center; gap: 12px; width: 100%; margin: 18px 0 8px; padding: 14px 16px; border-radius: 18px; border: 1px solid rgba(255,255,255,.14); background: linear-gradient(135deg, rgba(59,130,246,.25), rgba(139,92,246,.25)); color: #fff; font: inherit; text-align: left; cursor: pointer; font-size: 22px; }
+.admin-btn span { display: flex; flex-direction: column; font-size: 15px; }
+.admin-btn small { opacity: .75; font-size: 12px; margin-top: 2px; }
+.admin-btn img.ei { width: 30px; height: 30px; }

@@ -27,7 +27,7 @@ const EMO = {"⌨":"keys","🔁":"again","🔄":"reload","🔗":"link","📨":"i
   "🔥":"fire","⬆":"up","🏅":"medal","🎖":"rank","🧰":"items","🖼":"frame",
   "🏘":"/ikon_mahalla.png","🏫":"/ikon_maktab.png","🎓":"/ikon_univer.png","💼":"/ikon_ofis.png",
   "🖥":"monitor","🛗":"lift","📊":"chart","📦":"box","🥀":"wilt","🚫":"ban"};
-const EMO_RE = new RegExp("(" + Object.keys(EMO).sort((a, b) => b.length - a.length).join("|") + ")\uFE0F?", "gu");
+const EMO_RE = new RegExp("(?<!‍)(" + Object.keys(EMO).sort((a, b) => b.length - a.length).join("|") + ")\uFE0F?", "gu");
 const EMO_SKIP = new Set(["SCRIPT", "STYLE", "TEXTAREA", "INPUT", "OPTION", "SELECT", "TITLE"]);
 function iconize(root) {
   const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, { acceptNode: (n) => (EMO_SKIP.has(n.parentNode && n.parentNode.nodeName) ? 2 : (EMO_RE.lastIndex = 0, EMO_RE.test(n.data) ? 1 : 2)) });
@@ -48,6 +48,13 @@ new MutationObserver((ms) => { for (const m of ms) for (const n of m.addedNodes)
 document.addEventListener("DOMContentLoaded", () => iconize(document.body));
 if (document.body) iconize(document.body);
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+// Adminga murojaat
+const ADMIN_URL = "https://t.me/isayevv_uzb";
+const ADMIN_BOX = `<button class="admin-btn" data-admin><img class="ei" src="${IMG}ico/profile.png" alt=""><span><b>Adminga murojaat</b><small>Savol, taklif yoki muammo — @isayevv_uzb</small></span></button>`;
+document.addEventListener("click", (e) => {
+  if (!e.target.closest("[data-admin]")) return;
+  if (tg && tg.openTelegramLink) tg.openTelegramLink(ADMIN_URL); else window.open(ADMIN_URL, "_blank");
+});
 const haptic = (t = "light") => { try { tg && tg.HapticFeedback && tg.HapticFeedback.impactOccurred(t); } catch (e) {} };
 const store = {
   get: (k, d) => { try { return localStorage.getItem(k) ?? d; } catch (e) { return d; } },
@@ -170,7 +177,7 @@ function renderRules() {
       return `<tr><td>${n} kishi</td><td>${Object.entries(cnt).map(([m, c]) => `${ri(R[m])}${c > 1 ? "×" + c : ""}`).join(" ")}</td></tr>`;
     }).join("") + `</table></div>`;
   html += `<div class="h2">⌨️ Buyruqlar</div><div class="box">
-    <b>/oyin</b> yangi o'yin · <b>/boshlash</b> darhol boshlash · <b>/uzaytir</b> +30 soniya · <b>/chiqish</b> ro'yxatdan chiqish · <b>/sinov</b> 3 ta sinov o'yinchi · <b>/rollar</b> · <b>/stop</b> (admin)</div>`;
+    <b>/oyin</b> yangi o'yin · <b>/boshlash</b> darhol boshlash · <b>/uzaytir</b> +30 soniya · <b>/chiqish</b> ro'yxatdan chiqish · <b>/sinov</b> 3 ta sinov o'yinchi · <b>/rollar</b> · <b>/stop</b> (admin) · <b>/admin</b> adminga murojaat</div>` + ADMIN_BOX;
   $("#view-rules").innerHTML = html;
 }
 
@@ -249,7 +256,7 @@ function renderHome() {
       <button class="mode m3" data-mode="bots">${pic("ikon_oyin.png", "🤖")}<div><b>Botlar bilan mashq</b><small>Internetsiz ham · chat bilan</small></div></button>
     </div>
     <div class="join-row"><input id="join-code" maxlength="8" placeholder="Xona kodi (masalan R7KX2)"><button id="join-btn">Kirish</button></div>
-    <div class="h2">🏆 Eng zo'rlar</div><div id="top" class="box top-list">Yuklanmoqda...</div>`;
+    <div class="h2">🏆 Eng zo'rlar</div><div id="top" class="box top-list">Yuklanmoqda...</div>${ADMIN_BOX}`;
   loadTop();
 }
 async function loadTop() {
