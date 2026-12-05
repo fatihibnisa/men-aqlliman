@@ -307,6 +307,9 @@
   const myId = () => (G.isBot ? "me" : G.net && G.net.myId);
   const playerById = (id) => G.players.find((p) => p.id === id);
 
+  // Aloqa holati haqida xabarlar (internet uzildi / tiklandi)
+  window.addEventListener("ma-net", (e) => { if (G.net && !G.isBot) toast(e.detail); });
+
   let joinToken = 0;
   async function enterOnline(action, payload) {
     leaveGame();

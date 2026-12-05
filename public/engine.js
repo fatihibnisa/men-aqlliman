@@ -2,6 +2,7 @@
 (function (root) {
   const QTIME = 12;        // har savolga soniya
   const REVEAL_MS = 4800;  // javob ko'rsatilgandan keyingi pauza
+  const START_MS = 2600;   // "Tayyormisan?" pauzasi
   const COUNTS = { duel: 7, group: 10 };
 
   function shuffle(arr) {
@@ -90,7 +91,7 @@
       this.qs = pickQuestions(this.all, COUNTS[this.mode]);
       this.i = -1;
       this.broadcast("starting", { players: this.players.map((p) => this.pub(p)), total: this.qs.length, mode: this.mode });
-      this.setTimer(() => this.next(), 2600);
+      this.setTimer(() => this.next(), START_MS);
     }
 
     setTimer(fn, ms) {
@@ -199,5 +200,5 @@
     return Math.max(1, Math.min(99, pct));
   }
 
-  root.QuizEngine = { Room, shuffle, prepare, pickQuestions, QTIME, tashkentDate, dailyQuestion, SOLO_SEED, soloPercent };
+  root.QuizEngine = { Room, shuffle, prepare, pickQuestions, QTIME, REVEAL_MS, START_MS, COUNTS, tashkentDate, dailyQuestion, SOLO_SEED, soloPercent };
 })(typeof module !== "undefined" ? module.exports : window);

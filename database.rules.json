@@ -2,16 +2,28 @@
   "rules": {
     "players": {
       ".read": true,
-      ".indexOn": ["xp"],
+      ".indexOn": [
+        "xp"
+      ],
       "$uid": {
         ".write": "auth != null && auth.uid === $uid",
         ".validate": "newData.hasChildren(['name', 'avatar', 'xp']) && newData.child('name').isString() && newData.child('name').val().length <= 16 && newData.child('avatar').isString() && newData.child('xp').isNumber() && newData.child('xp').val() >= 0 && newData.child('xp').val() < 10000000"
       }
     },
     "rooms": {
+      ".indexOn": [
+        "at"
+      ],
+      ".read": "auth != null && query.orderByChild == 'at' && query.limitToFirst <= 20",
       "$code": {
         ".read": "auth != null",
-        ".write": "auth != null"
+        ".write": "auth != null",
+        ".validate": "$code.length === 6",
+        "players": {
+          "$pid": {
+            ".validate": "!newData.hasChild('name') || (newData.child('name').isString() && newData.child('name').val().length <= 16)"
+          }
+        }
       }
     },
     "solo": {
