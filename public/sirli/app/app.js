@@ -36,7 +36,7 @@ function iconize(root) {
     const frag = document.createDocumentFragment(); let last = 0; EMO_RE.lastIndex = 0; let m;
     while ((m = EMO_RE.exec(n.data))) {
       if (m.index > last) frag.append(n.data.slice(last, m.index));
-      const im = document.createElement("img"); im.className = "ei"; im.alt = m[0]; const v = EMO[m[1]]; im.src = v[0] === "/" ? IMG + v.slice(1) : `${IMG}ico/${v}.png`; frag.append(im);
+      const im = document.createElement("img"); im.className = "ei"; im.decoding = "async"; im.alt = m[0]; const v = EMO[m[1]]; im.src = v[0] === "/" ? IMG + v.slice(1) : `${IMG}ico/${v}.png`; frag.append(im);
       last = m.index + m[0].length;
     }
     if (last < n.data.length) frag.append(n.data.slice(last));
@@ -152,8 +152,8 @@ $("#modal").addEventListener("click", (e) => {
 // ---------------- 📖 Qanday o'ynaladi ----------------
 function renderRules() {
   const t = T(), R = t.roles;
-  const ri = (r) => `<img class="ri" src="${IMG}${r.img}" alt="">`;
-  const ni = (r) => `<img src="${IMG}${r.img}" alt="">`;
+  const ri = (r) => `<img class="ri" src="${IMG}${r.img}" alt="" loading="lazy" decoding="async">`;
+  const ni = (r) => `<img src="${IMG}${r.img}" alt="" loading="lazy" decoding="async">`;
   const steps = [
     ["📝", "Ro'yxat", `Guruhda <b>/oyin</b> deb yozing va mavzuni tanlang. Hamma <b>✋ Qo'shilish</b> tugmasini bosib, botda Start bosadi. Kamida 4 kishi kerak.`, t.cover],
     ["🎭", "Yashirin rol", `Har kimga shaxsiy chatda roli keladi — rasmi va vazifasi bilan. Uni hech kimga ko'rsatmang! 🤫 Masalan: ${ri(R.tergovchi)} <b>${esc(R.tergovchi.name)}</b> yoki ${ri(R.boshliq)} <b>${esc(R.boshliq.name)}</b>.`, R.tergovchi.img],
@@ -676,4 +676,12 @@ loadMe().then(() => {
   const sp = (tg && tg.initDataUnsafe && tg.initDataUnsafe.start_param) || "";
   const code = (qs.get("room") || (sp.startsWith("room_") ? sp.slice(5) : "")).toUpperCase();
   if (code && AUTH) openOnline(code);
+  // Bo'sh vaqtda ikonlarni oldindan yuklab qo'yamiz — keyin ekranlar darhol ochiladi
+  const warm = () => {
+    const list = [...new Set(Object.values(EMO))].map((v) => (v[0] === "/" ? IMG + v.slice(1) : `${IMG}ico/${v}.png`));
+    let i = 0;
+    const next = () => { if (i >= list.length) return; const im = new Image(); im.decoding = "async"; im.onload = im.onerror = next; im.src = list[i++]; };
+    for (let k = 0; k < 4; k++) next();
+  };
+  (window.requestIdleCallback || ((f) => setTimeout(f, 1500)))(warm, { timeout: 3000 });
 });
