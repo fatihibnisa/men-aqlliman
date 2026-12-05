@@ -7,47 +7,57 @@
   <meta name="theme-color" content="#1a1033" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;800;900&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="style.css?v=3" />
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
 </head>
 <body>
   <div class="bg"><i class="blob b1"></i><i class="blob b2"></i><i class="blob b3"></i></div>
 
   <header class="top">
-    <div class="brand"><span class="logo"><img src="../karta_orqa.jpg" alt=""></span><span>SIRLI DAVRA</span></div>
+    <div class="brand">
+      <span class="logo"><img src="../karta_orqa.jpg" alt=""></span><span>SIRLI DAVRA</span>
+      <button class="coins" id="coins" data-go="shop"><b class="ci"></b><span id="coin-n">—</span></button>
+    </div>
     <nav class="themes" id="themes"></nav>
   </header>
 
   <main>
-    <!-- ROLLAR -->
-    <section class="view active" id="view-roles"></section>
-
-    <!-- QANDAY O'YNALADI -->
+    <section class="view active" id="view-home"></section>
+    <section class="view" id="view-roles"></section>
+    <section class="view" id="view-shop"></section>
+    <section class="view" id="view-profile"></section>
     <section class="view" id="view-rules"></section>
-
-    <!-- SINAB KO'R -->
-    <section class="view" id="view-play">
-      <div id="play-start" class="play-start"></div>
-      <div id="play-game" class="play-game hidden">
-        <div class="phase-bar">
-          <div class="phase-name" id="phase-name">—</div>
-          <div class="phase-timer"><i id="timer-fill"></i></div>
-          <button class="skip" id="btn-skip" title="Keyingi bosqich">⏩</button>
-        </div>
-        <div class="feed" id="feed"></div>
-      </div>
-    </section>
   </main>
 
+  <!-- O'YIN EKRANI (onlayn xona yoki botlar bilan mashq) -->
+  <div class="game hidden" id="game">
+    <div class="g-top">
+      <button class="g-back" id="g-back">‹</button>
+      <div class="g-title"><b id="g-phase">—</b><small id="g-sub"></small></div>
+      <div class="phase-timer"><i id="timer-fill"></i></div>
+      <button class="skip hidden" id="btn-skip" title="Keyingi bosqich">⏩</button>
+    </div>
+    <div class="g-players" id="g-players"></div>
+    <div class="g-lobby hidden" id="g-lobby"></div>
+    <div class="feed" id="feed"></div>
+    <form class="g-chat" id="g-chat" autocomplete="off">
+      <input id="g-input" maxlength="300" placeholder="Xabar yozing..." />
+      <button type="submit">➤</button>
+    </form>
+  </div>
+
   <nav class="tabs">
-    <button class="tab active" data-view="roles"><img src="../ikon_rollar.png" alt="">Rollar</button>
+    <button class="tab active" data-view="home"><img src="../ikon_oyin.png" alt="">O'yin</button>
+    <button class="tab" data-view="roles"><img src="../ikon_rollar.png" alt="">Rollar</button>
+    <button class="tab" data-view="shop"><b class="ti">🛒</b>Do'kon</button>
+    <button class="tab" data-view="profile"><b class="ti">👤</b>Profil</button>
     <button class="tab" data-view="rules"><img src="../ikon_qoidalar.png" alt="">Qoidalar</button>
-    <button class="tab" data-view="play"><img src="../ikon_oyin.png" alt="">Sinab ko'r</button>
   </nav>
 
   <div class="modal" id="modal"><div class="modal-card" id="modal-card"></div></div>
   <div class="reveal" id="reveal"></div>
+  <div class="toast" id="toast"></div>
 
-  <script type="module" src="app.js"></script>
+  <script type="module" src="app.js?v=3"></script>
 </body>
 </html>

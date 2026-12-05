@@ -144,10 +144,13 @@ export function startGame(g, now) {
   }
   const roles = shuffle(rolesFor(g.players.length));
   g.players = shuffle(g.players);
-  g.players.forEach((p, i) => {
-    p.role = roles[i];
-    if (p.role === "omon") p.shields = 2;
-  });
+  g.players.forEach((p, i) => (p.role = roles[i]));
+  // 🎯 "Rol istagi": istagan rolini so'raganlar imkon bo'lsa o'sha rolni oladi
+  for (const [uid, want] of Object.entries(g.prefs || {})) {
+    const me = P(g, Number(uid)), other = g.players.find((x) => x.role === want && !(g.prefs || {})[x.id]);
+    if (me && other && me.role !== want) [me.role, other.role] = [other.role, me.role];
+  }
+  g.players.forEach((p) => { if (p.role === "omon") p.shields = 2; });
 
   // Har kimga roli
   for (const p of g.players) {
@@ -160,7 +163,8 @@ export function startGame(g, now) {
         ? `\n\n🤝 <b>Sheriklaring:</b>\n${allies.map((a) => `• ${nameOf(a)} — ${roleLabel(g, a.role)}`).join("\n")}\n\n💬 Shu chatga yozgan xabaringni bot sheriklaringa yetkazadi.`
         : "\n\n🤫 Sen yolg'izsan. Ehtiyot bo'l!";
     }
-    out.push({ t: "send", to: p.id, text, photo: imgUrl(g, r.img) });
+    const skin = g.skins && g.skins[p.id] && g.skins[p.id][g.theme + "_" + p.role];
+    out.push({ t: "send", to: p.id, text, photo: imgUrl(g, skin || r.img) });
   }
 
   // Guruhga: o'yindagi rollar ro'yxati (kim qaysi ekanini aytmasdan)
@@ -183,6 +187,15 @@ export function startGame(g, now) {
 // =====================================================
 //  TUN
 // =====================================================
+// Bot o'yinchilar (AI) uchun: tunda kimni tanlashi mumkin
+export function nightOptions(g, userId) {
+  const p = P(g, userId);
+  if (g.phase !== "night" || !p || !p.alive) return [];
+  const pr = nightPrompt(g, p);
+  return pr ? pr.list.map((x) => x.id) : [];
+}
+const remember = (g, who, target, val) => ((g.know ||= {})[who] ||= {})[target] = val;
+
 function nightPrompt(g, p) {
   const others = alive(g).filter((x) => x.id !== p.id);
   switch (p.role) {
@@ -372,12 +385,14 @@ function resolveNight(g, now) {
     if (!tg) continue;
     const x = P(g, tg);
     const bad = (isEvil(x) && x.role !== "boshliq" && !masked.has(tg)) || x.role === "yolgiz";
+    remember(g, p.id, tg, bad ? "evil" : "good");
     out.push({ t: "send", to: p.id, text: bad ? `🚨 <b>${nameOf(x)}</b> — <b>YOVUZ!</b> 😈` : `✅ <b>${nameOf(x)}</b> — toza, yovuz emas.` });
   }
   for (const p of byRole("sirchi")) {
     const tg = onT(act(p));
     if (!tg) continue;
     const x = P(g, tg);
+    remember(g, p.id, tg, side(x));
     out.push({ t: "send", to: p.id, text: `📻 Bilib olding: <b>${nameOf(x)}</b> — ${roleLabel(g, x.role)}` });
     if (Math.random() < 0.3) out.push({ t: "send", to: x.id, text: "👀 Tunda kimdir sening siringni bilib oldi..." });
   }
@@ -585,6 +600,9 @@ function endGame(g, w) {
     .map((p) => `${winners.has(p.id) ? "🏆" : "▫️"} ${p.alive ? "" : "💀 "}${nameOf(p)} — ${roleLabel(g, p.role)}`)
     .join("\n");
   g.winners = [...winners];
+  g.winSide = w.side;
+  // Profil statistikasi uchun natijalar
+  g.results = g.players.map((p) => ({ id: p.id, name: p.name, role: p.role, side: side(p), alive: p.alive, won: winners.has(p.id) }));
   return [{
     t: "send", to: g.chatId, photo: imgUrl(g, w.side === "good" ? t.winGood : w.side === "evil" ? t.winEvil : t.cover),
     text: `🏁 <b>O'yin tugadi!</b>\n\n${title}\n\n<b>Kim kim edi:</b>\n${list}\n\nYana o'ynaymizmi? /oyin`,
