@@ -81,7 +81,7 @@ export const ITEMS = [
   // Afsonaviy skinlar (har mavzuda 4 ta)
   ...SKINS.map(([theme, mech, name], i) => ({
     id: `sk_${theme}_${mech}`, type: "skin", tier: "L", theme, mech, name, emoji: "🌟",
-    price: i % 4 === 0 ? 0 : 2500, stars: i % 4 === 0 ? 60 : undefined, img: `skin_${theme}_${mech}.jpg`, soon: true,
+    price: i % 4 === 0 ? 0 : 2500, stars: i % 4 === 0 ? 60 : undefined, img: `skin_${theme}_${mech}.jpg`,
   })),
   // Har bir rol uchun 2 ta tangalik skin: 1 — Navro'z, 2 — Super qahramon
   ...["mahalla", "maktab", "univer", "ofis"].flatMap((theme) => MECHS.flatMap((mech) => [
