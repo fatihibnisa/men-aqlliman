@@ -422,7 +422,8 @@ function pay(n) {
 // Tayyor bo'lgan so'rov natijalarini qabul qilish
 function collect() {
   let n = 0;
-  for (const k in P.dbq) if (Date.now() >= P.dbq[k].until) { const e = P.dbq[k].ev; delete P.dbq[k]; if (!P.db.includes(k)) P.db.push(k); if (e) addEv(e); n++; }
+  for (const k in P.dbq) if (Date.now() >= P.dbq[k].until) { const { ev: e, miss } = P.dbq[k]; delete P.dbq[k]; if (!P.db.includes(k)) P.db.push(k); (Array.isArray(e) ? e : e ? [e] : []).forEach(addEv);
+    if (miss) { P.miss = (P.miss || 0) + miss; toast(`❌ Noto'g'ri odam: <b>−${miss} ochko</b>`); haptic("heavy"); } n++; }
   if (n) save();
   return n;
 }
@@ -508,12 +509,34 @@ function pc() {
   const T = [["person", "ic_db_person", "Shaxslar"], ["cctv", "ic_db_cctv", "Kameralar"], ["billing", "ic_db_billing", "Billing"], ["bank", "ic_db_bank", "Bank"], ["search", "ic_warrant", "Tintuv"]];
   let body = "";
   if (t === "person") body = C.suspects.map((s) => { const k = "person:" + s.id, open = P.db.includes(k); return `<div class="ev">${pic(s.img, "face sm")}<div><b>${esc(s.name)}</b><small>${esc(s.role)}</small>${open ? `<p>${esc((C.db.person || {})[s.id] || "Ma'lumot yo'q.")}</p>` : `<button class="btn sm" data-q="${k}">Ma'lumot olish</button>`}</div></div>`; }).join("");
-  else body = (C.db[t] || []).map((r, i) => {
+  else if (SUS_DB[t]) body = susRows(t).map((r) => {
+    const k = r.k, open = P.db.includes(k) || (r.ev.length && r.ev.every(found)), q = P.dbq[k];
+    const lock = r.day ? `<small class="bad">📅 ${r.day}-kuni ochiladi</small>` : "";
+    const res = open ? (r.ev.length ? r.ev.map((e) => `<p>${esc(C.evidence[e].text)}</p>`).join("") : `<p class="bad">${esc(SUS_DB[t].no)} −${SUS_DB[t].fine} ochko.</p>`) : "";
+    return `<div class="ev">${pic(r.s.img, "face sm")}<div><b>${esc(r.s.name)} — ${SUS_DB[t].q}</b><small>${esc(r.s.role)}</small>${open ? res : q ? waitBox("db:" + k, q.until) : lock || `<button class="btn sm" data-q="${k}">${SUS_DB[t].btn} · ⏱ ${DB_MIN[t] || 2} daq</button>`}</div></div>`;
+  }).join("") + (C.db[t] || []).map((r, i) => susOf(r) ? "" : dbRow(t, T, r, i)).join("");
+  else body = (C.db[t] || []).map((r, i) => dbRow(t, T, r, i)).join("") || `<p class="muted">Bu bazada bu ish bo'yicha ma'lumot yo'q.</p>`;
+  $("#cbody").innerHTML = `<div class="terminal"><div class="tbar">MTB · ichki tizim</div><nav class="dbt">${T.map(([k, i, n]) => `<button class="${k === t ? "on" : ""}" data-db="${k}">${pic(i, "ti")}${n}</button>`).join("")}</nav>${SUS_DB[t] ? `<p class="muted small">⚠️ ${SUS_DB[t].warn}</p>` : ""}${body}</div>`;
+}
+function dbRow(t, T, r, i) {
     const k = t + ":" + i, e = r.ev, open = P.db.includes(k), q = P.dbq[k], need = (r.need || []).filter((x) => !found(x)), d = C.evidence[e];
     const lock = !evOpen(e) ? `<small class="bad">📅 ${d.day}-kuni ochiladi</small>` : need.length ? `<small class="bad">🔒 Asos yetarli emas — avval: ${need.map((x) => C.evidence[x].name).join(", ")}</small>` : "";
     return `<div class="ev">${pic(open ? evImg(e) : T.find((x) => x[0] === t)[1], "evi")}<div><b>${esc(r.q)}</b>${open ? `<p>${esc(d.text)}</p>` : q ? waitBox("db:" + k, q.until) : lock || `<button class="btn sm" data-q="${k}" data-ev="${e}">So'rov yuborish · ⏱ ${DB_MIN[t] || 2} daq</button>`}</div></div>`;
-  }).join("") || `<p class="muted">Bu bazada bu ish bo'yicha ma'lumot yo'q.</p>`;
-  $("#cbody").innerHTML = `<div class="terminal"><div class="tbar">MTB · ichki tizim</div><nav class="dbt">${T.map(([k, i, n]) => `<button class="${k === t ? "on" : ""}" data-db="${k}">${pic(i, "ti")}${n}</button>`).join("")}</nav>${body}</div>`;
+}
+// Gumondor bo'yicha so'rovlar: ro'yxatda HAMMA gumondor turadi — kim aybdorligini o'yinchi o'zi topadi.
+// Noto'g'ri odamni tanlasa — ochko ketadi.
+const SUS_DB = {
+  billing: { q: "telefon billingi", btn: "Billing so'rash", fine: 30, no: "Qo'ng'iroqlar va joylashuvda shubhali narsa yo'q.", warn: "Kimning billingini so'rashni o'zingiz hal qiling. Noto'g'ri odam — ochko ketadi." },
+  bank: { q: "bank hisobi", btn: "Hisobni tekshirish", fine: 30, no: "Hisobda shubhali o'tkazma yo'q.", warn: "Kimning hisobini tekshirishni o'zingiz hal qiling. Noto'g'ri odam — ochko ketadi." },
+  search: { q: "tintuv", btn: "Tintuv o'tkazish", fine: 60, no: "Tintuvda hech narsa topilmadi. Begunoh odam bezovta qilindi.", warn: "Istalgan gumondorni tintuv qilish mumkin. Adashsangiz — ochko ketadi." },
+};
+const susOf = (r) => C.suspects.find((s) => { const n = s.name.split(" ")[0]; return r.q.startsWith(n) || r.q.includes(" " + n); });
+function susRows(t) {
+  const rows = C.db[t] || [];
+  // Shu bo'limdagi gumondor yozuvlari hali ochilmagan kun bo'lsa — hammasi bir xil yopiq turadi (hech narsa sezdirmasin)
+  const days = rows.filter(susOf).map((r) => !evOpen(r.ev) && C.evidence[r.ev].day).filter(Boolean);
+  const day = days.length ? Math.max(...days) : 0;
+  return C.suspects.map((s) => ({ s, k: t + ":s:" + s.id, day, ev: rows.filter((r) => susOf(r) === s).map((r) => r.ev) }));
 }
 
 // --- So'roq
@@ -595,7 +618,7 @@ function arrest() {
     // 🏆 Sovrinli ish: hukmni server chiqaradi (aldashning iloji yo'q)
     if (C.kind === "weekly" && setOf(C) === CUR) {
       const btn = $("#do-arrest"); btn.disabled = true; btn.textContent = "⏳ Sudya ko'rib chiqmoqda…";
-      const r = await call("/api/prize", { action: "submit", who, how: +how.value, why: +why.value, ev });
+      const r = await call("/api/prize", { action: "submit", who, how: +how.value, why: +why.value, ev, miss: P.miss || 0 });
       if (r.error) { btn.disabled = false; btn.textContent = "⚖️ Sudyaga topshirish"; return toast(esc(r.error === "net" ? "Internet bilan muammo." : r.error)); }
       if (!r.ok) {
         P.attempts = r.attempts - 1; // reject() bittaga oshiradi
@@ -616,11 +639,11 @@ function arrest() {
     const mult = [1, 1, 1.5, 2, 3, 4][C.stars];
     let pts = 400 + (+how.value === sol.how ? 150 : 0) + (+why.value === sol.why ? 150 : 0) + Math.min(250, good.length * 50);
     pts += Math.max(0, 200 - P.hints.length * 40) + Math.round(150 * Math.max(0, 1 - P.attempts / 3));
-    pts = Math.round(Math.max(100, pts) * mult);
+    pts = Math.max(50, Math.round(Math.max(100, pts) * mult) - (P.miss || 0));
     const max = (400 + 150 + 150 + 250 + 200 + 150) * mult;
     const r = pts / max, grade = r > 0.85 ? "S" : r > 0.7 ? "A" : r > 0.55 ? "B" : r > 0.4 ? "C" : "D";
     const money = Math.round(pts / 8);
-    S.solved[C.id] = { pts, grade, money, at: Date.now(), how: +how.value === sol.how, why: +why.value === sol.why, who };
+    S.solved[C.id] = { pts, grade, money, at: Date.now(), how: +how.value === sol.how, why: +why.value === sol.why, who, miss: P.miss || 0 };
     const before = rankOf(S.pts);
     S.pts += pts; S.money += money; S.arrests += who.length; save(); sync();
     go("verdict", { id: C.id, rankUp: rankOf(S.pts) > before });
@@ -634,7 +657,7 @@ function renderVerdict() {
   app.innerHTML = `${topbar("Sud qarori", "home")}
   <div class="page verdict">
     <div class="scene-arr">${pic("arr_door", "wide")}<p>Sud ayblovni qabul qildi. Tezkor guruh eshikni taqillatdi… <b>${esc(names)}</b> hibsga olindi.</p></div>
-    <div class="score"><div class="grade g${sv.grade}">${sv.grade}</div><div><b>+${sv.pts} ochko</b><small>Usul ${sv.how ? "✔" : "✖"} · Sabab ${sv.why ? "✔" : "✖"}${sv.money ? ` · +${sv.money} 💰` : ""}</small></div></div>
+    <div class="score"><div class="grade g${sv.grade}">${sv.grade}</div><div><b>+${sv.pts} ochko</b><small>Usul ${sv.how ? "✔" : "✖"} · Sabab ${sv.why ? "✔" : "✖"}${sv.miss ? ` · Xato so'rovlar −${sv.miss}` : ""}${sv.money ? ` · +${sv.money} 💰` : ""}</small></div></div>
     ${view.rankUp ? `<div class="rankup">${pic("ban_rankup", "wide")}<h3>🎖 Yangi unvon: ${RANKS[rankOf(S.pts)].name}!</h3></div>` : ""}
     <div class="paper court">${pic(MAP.judge_accept ? "judge_accept" : "court_verdict", "wide")}
       <div class="stamp red">SUD QARORI</div>
@@ -675,6 +698,10 @@ document.addEventListener("click", (e) => {
   if (d.db) { view.db = d.db; return pc(); }
   if (d.q) {
     const t = d.q.split(":")[0], m = DB_MIN[t];
+    if (d.q.split(":")[1] === "s") {
+      const r = susRows(t).find((x) => x.k === d.q); if (!r || r.day || P.db.includes(d.q) || P.dbq[d.q]) return pc();
+      P.dbq[d.q] = { until: Date.now() + m * 60000, ev: r.ev, miss: r.ev.length ? 0 : SUS_DB[t].fine }; save(); toast(`📨 So'rov yuborildi. Javob ${m} daqiqada.`); return renderCase();
+    }
     if (!m) { P.db.push(d.q); if (d.ev) addEv(d.ev); save(); return pc(); }
     P.dbq[d.q] = { until: Date.now() + m * 60000, ev: d.ev || null }; save(); toast(`📨 So'rov yuborildi. Javob ${m} daqiqada.`); return renderCase();
   }
