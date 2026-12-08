@@ -233,3 +233,5 @@ ol.lb .rn { width: 34px; text-align: center; color: var(--muted); font-weight: 7
 .invite .qr { width: 200px; height: 200px; background: #fff; border-radius: 12px; padding: 6px; margin: 10px auto; display: block; image-rendering: pixelated; }
 .btn.red-t { color: #ff8a80; margin-top: 8px; }
 .tabs button { font-size: 10px; }
+.coin { width: 20px; height: 20px; border-radius: 50%; object-fit: cover; vertical-align: -5px; display: inline-block; }
+.paper .wide { width: 100%; border-radius: 6px; margin-bottom: 8px; }

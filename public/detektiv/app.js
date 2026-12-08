@@ -124,7 +124,7 @@ function renderHome() {
   <div class="home">
     <div class="hero">${pic("key_main", "full")}<div class="ov"><h1 class="logo">IZ</h1><p>Har bir jinoyat iz qoldiradi.</p></div></div>
     <div class="me">${pic("rank_" + Math.min(r, 9), "rk")}<div><b>${esc(S.name)}</b><small>${RANKS[r].name}</small>
-      <div class="bar"><i style="width:${pct}%"></i></div><small>${S.pts} ochko${next ? ` · ${next.name}gacha ${next.pts - S.pts}` : ""}</small></div><div class="money">💰 ${S.money}</div></div>
+      <div class="bar"><i style="width:${pct}%"></i></div><small>${S.pts} ochko${next ? ` · ${next.name}gacha ${next.pts - S.pts}` : ""}</small></div><div class="money">${MAP.coin ? pic("coin", "coin") : "💰"} ${S.money}</div></div>
     ${weekly ? `<h2>🔥 Haftalik katta ish</h2><p class="muted">Mukofotli bellashuv. Faqat yo'llanmasi borlar: shu hafta kamida 3 ta kunlik ish ochgan detektivlar.</p>${card(weekly)}` : ""}
     <h2>📅 Kunlik ishlar</h2><p class="muted">Unvon va reyting uchun.</p>
     <div class="cases">${daily.map(card).join("")}</div>
@@ -204,7 +204,7 @@ const startParam = (tg && tg.initDataUnsafe && tg.initDataUnsafe.start_param) ||
 let inviteCode = (qs.get("team") || (startParam.startsWith("team_") ? startParam.slice(5) : "")).toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 6);
 if (qs.get("view") === "top") view = { name: "top" };
 if (inviteCode) view = { name: "team" };
-const medal = (i) => (i < 3 ? (MAP["medal_" + (i + 1)] ? pic("medal_" + (i + 1), "md") : `<span class="mde">${["🥇", "🥈", "🥉"][i]}</span>`) : `<span class="rn">${i + 1}</span>`);
+const medal = (i) => (i < 3 ? (MAP.medal_3 && MAP["medal_" + (i + 1)] ? pic("medal_" + (i + 1), "md") : `<span class="mde">${["🥇", "🥈", "🥉"][i]}</span>`) : `<span class="rn">${i + 1}</span>`);
 const notTg = () => `<div class="note">📱 Reytingga tushish va jamoa tuzish uchun o'yinni Telegram'da oching: <a href="https://t.me/${BOT}" target="_blank" rel="noopener">@${BOT}</a></div>`;
 
 async function renderTop() {
@@ -263,7 +263,7 @@ function teamView(t, peek) {
     return;
   }
   box.innerHTML = `<div class="hero sm">${pic(pk("team_banner", "P17-24"), "full")}<div class="ov"><h2>👥 Jamoa bilan o'ynash</h2><p>5 kishigacha. Har kim ishni o'zi ochadi — ochkolar jamoaga qo'shiladi.</p></div></div>
-    ${peek ? `<div class="paper"><h3>«${esc(peek.name)}» jamoasiga taklif</h3><p>Sizni shu jamoaga chaqirishdi.</p><button class="btn" id="join-peek">✅ Qo'shilish</button></div>` : ""}
+    ${peek ? `<div class="paper">${MAP.team_join ? pic("team_join", "wide") : ""}<h3>«${esc(peek.name)}» jamoasiga taklif</h3><p>Sizni shu jamoaga chaqirishdi.</p><button class="btn" id="join-peek">✅ Qo'shilish</button></div>` : ""}
     <div class="paper"><h3>🆕 Yangi jamoa tuzish</h3><input id="tname" maxlength="24" placeholder="Jamoa nomi, masalan: Kechki burgutlar"><button class="btn" id="create">Jamoa tuzish</button></div>
     <div class="paper"><h3>🔑 Kod bilan qo'shilish</h3><input id="tcode" maxlength="6" placeholder="6 belgili kod" style="text-transform:uppercase"><button class="btn ghost" id="join">Qo'shilish</button>
     <p class="muted">QR kod bo'lsa — telefon kamerasi bilan skanerlang, bot o'zi qo'shib qo'yadi.</p></div>`;
@@ -301,7 +301,7 @@ function renderCase() {
   const tab = view.tab || "brief";
   const pn = pending();
   app.innerHTML = `${topbar(C.title)}
-  <div class="clock"><span>💰 <b id="money">${S.money}</b> tanga</span>${pn ? `<span class="pn">⏳ Kutilmoqda: ${pn}</span>` : ""}<span>⚖️ Imkoniyat: ${3 - P.attempts}/3</span></div>
+  <div class="clock"><span>${MAP.coin ? pic("coin", "coin") : "💰"} <b id="money">${S.money}</b> tanga</span>${pn ? `<span class="pn">⏳ Kutilmoqda: ${pn}</span>` : ""}<span>⚖️ Imkoniyat: ${3 - P.attempts}/3</span></div>
   <nav class="ctabs">${TABS.map(([k, n]) => `<button class="${k === tab ? "on" : ""}" data-tab="${k}">${n}</button>`).join("")}</nav>
   <div class="page" id="cbody"></div>`;
   ({ brief, scene: scenes, lab, pc, talk, board, arrest })[tab]();
@@ -361,7 +361,7 @@ function lab() {
 }
 
 function waitBox(key, until) {
-  return `<div class="wait"><span data-until="${until}">⏳ ${fmt(until - Date.now())}</span><button class="btn sm gold" data-fast="${key}">⚡ Hozir olish · ${fastPrice(until)} 💰</button></div>`;
+  return `<div class="wait"><span data-until="${until}">⏳ ${fmt(until - Date.now())}</span><button class="btn sm gold" data-fast="${key}">${MAP.fast ? pic("fast", "coin") : "⚡"} Hozir olish · ${fastPrice(until)} 💰</button></div>`;
 }
 
 // --- Kompyuter
@@ -532,7 +532,7 @@ document.addEventListener("click", (e) => {
 setInterval(() => {
   if (view.name !== "case" || !P) return;
   document.querySelectorAll("[data-until]").forEach((w) => { w.textContent = "⏳ " + fmt(+w.dataset.until - Date.now()); });
-  document.querySelectorAll("[data-fast]").forEach((b) => { const [kind, ...r] = b.dataset.fast.split(":"), k = r.join(":"); const u = kind === "lab" ? P.labs[k] : P.dbq[k] && P.dbq[k].until; if (u) b.textContent = `⚡ Hozir olish · ${fastPrice(u)} 💰`; });
+  document.querySelectorAll("[data-fast]").forEach((b) => { const [kind, ...r] = b.dataset.fast.split(":"), k = r.join(":"); const u = kind === "lab" ? P.labs[k] : P.dbq[k] && P.dbq[k].until; if (u) { const t = b.lastChild; if (t && t.nodeType === 3) t.textContent = ` Hozir olish · ${fastPrice(u)} 💰`; } });
   const labReady = Object.keys(P.labs).some((e) => labDone(e) && !(P.seen || []).includes(e));
   if (collect() || labReady) {
     P.seen = Object.keys(P.labs).filter(labDone); save();
