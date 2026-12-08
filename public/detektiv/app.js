@@ -1,7 +1,7 @@
 // =====================================================
 //  IZ — detektiv o'yini (Mini App + sayt)
 // =====================================================
-import { CASES, LAB_TYPES, RANKS, PLACES, POS } from "./cases.js?v=3";
+import { CASES, LAB_TYPES, RANKS, PLACES, POS } from "./cases.js?v=4";
 
 const tg = window.Telegram && window.Telegram.WebApp;
 try { tg && tg.ready(); tg && tg.expand(); tg && tg.setHeaderColor && tg.setHeaderColor("#0b0f17"); } catch (e) {}
@@ -85,12 +85,14 @@ function render() {
   if (v === "rules") return renderRules();
   if (v === "top") return renderTop();
   if (v === "team") return renderTeam();
+  if (v === "archive") return renderArchive();
+  if (v === "prize") return renderPrize();
   if (v === "case") return renderCase();
   if (v === "verdict") return renderVerdict();
 }
 
 function topbar(title, back = "home") {
-  return `<header class="top"><button class="back" data-go="${back}">‹</button><b>${esc(title)}</b><span></span></header>`;
+  return `<header class="top">${back ? `<button class="back" data-go="${back}">‹</button>` : "<span></span>"}<b>${esc(title)}</b><span></span></header>`;
 }
 function tabs() {
   const t = [["home", "ic_case", "Ishlar"], ["top", pk("medal_1", "ic_badge"), "Reyting"], ["team", pk("team_default", "ic_db_person"), "Jamoa"], ["profile", "ic_badge", "Profil"], ["rules", "ic_notebook", "Qoidalar"]];
@@ -98,36 +100,74 @@ function tabs() {
 }
 
 // ---------------- Bosh sahifa ----------------
+// Ishlar to'plami: har haftaning ishlari `week` bilan belgilanadi. Eng yangisi — joriy, qolganlari — arxiv.
+const setOf = (c) => c.week || "2026-12-07";
+const CUR = CASES.map(setOf).sort().at(-1);
+const curCases = () => CASES.filter((c) => setOf(c) === CUR);
+const archCases = () => CASES.filter((c) => setOf(c) !== CUR);
+const prizeCase = () => curCases().find((c) => c.kind === "weekly");
 function caseState(c) {
+  const arch = setOf(c) !== CUR;
+  if (c.kind === "weekly" && !arch) {
+    if (!PZ || !PZ.me) return "pay";
+    return PZ.me.done ? "solved" : PZ.me.failed ? "failed" : "open";
+  }
   if (S.solved[c.id]) return "solved";
   const p = S.prog[c.id];
   if (p && p.failed) return "failed";
-  if (c.kind === "weekly") return dailySolved() >= 3 ? "open" : "locked";
-  const i = CASES.filter((x) => x.kind === "daily").indexOf(c);
-  if (i === 0) return "open";
-  const prev = CASES.filter((x) => x.kind === "daily")[i - 1];
+  if (arch) return "open";
+  const daily = curCases().filter((x) => x.kind === "daily"), i = daily.indexOf(c);
+  if (i <= 0) return "open";
+  const prev = daily[i - 1];
   return S.solved[prev.id] || (S.prog[prev.id] && S.prog[prev.id].failed) ? "open" : "locked";
 }
-const dailySolved = () => CASES.filter((c) => c.kind === "daily" && S.solved[c.id]).length;
+const sumFmt = (n) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, " ");
+function caseCard(c) {
+  const st = caseState(c), sv = S.solved[c.id], arch = setOf(c) !== CUR;
+  const tag = arch ? `🗄 ARXIV · ${c.week || ""}` : c.kind === "weekly" ? "🏆 SOVRINLI" : `📅 ${c.day}-KUN`;
+  const em = st === "locked" ? `<em>🔒 Oldingi ishni yoping</em>` : st === "pay" ? `<em class="gold-t">🎟 Yo'llanma — ${sumFmt(PZ ? PZ.entry : 10000)} so'm</em>`
+    : st === "solved" ? `<em class="ok">✔ Ochildi${c.kind === "weekly" && PZ && PZ.me ? ` · ${PZ.me.pts} ochko` : sv ? ` · ${sv.grade} · +${sv.pts}` : ""}</em>` : st === "failed" ? `<em class="bad">✖ To'xtatilgan</em>` : `<em>Tergovni boshlash ›</em>`;
+  return `<button class="case ${st}" ${st === "locked" ? "disabled" : c.kind === "weekly" && !arch ? `data-go="prize"` : `data-case="${c.id}"`}>
+    ${pic(c.cover, "cv")}<div class="ov"><small>${tag} · ${"★".repeat(c.stars)} · ${esc(c.dept)}</small><h3>${esc(c.title)}</h3>${em}</div></button>`;
+}
+function prizeBox() {
+  const p = PZ;
+  const left = p ? Math.max(0, p.ends - Date.now()) : 0, d = Math.floor(left / 86400000), h = Math.floor((left % 86400000) / 3600000);
+  return `<button class="prize" data-go="prize">${pic(pk("prize_banner", "lb_podium"), "full")}<div class="ov">
+    <small>🏆 HAFTALIK SOVRIN</small><b class="sum">${sumFmt(p ? p.prize : 100000)} so'm</b>
+    <span>${p ? `⏳ ${d} kun ${h} soat qoldi · 👥 ${p.players} qatnashchi` : "Yuklanmoqda…"}</span>
+    <em>${p && p.me ? (p.me.done ? `✔ Siz ochdingiz · ${p.me.pts} ochko` : "🔥 Tergovni davom ettirish ›") : `🎟 Yo'llanma — ${sumFmt(p ? p.entry : 10000)} so'm ›`}</em></div></button>`;
+}
 
 function renderHome() {
   const r = rankOf(S.pts), next = RANKS[r + 1];
   const pct = next ? Math.round(((S.pts - RANKS[r].pts) / (next.pts - RANKS[r].pts)) * 100) : 100;
-  const daily = CASES.filter((c) => c.kind === "daily"), weekly = CASES.find((c) => c.kind === "weekly");
-  const card = (c) => {
-    const st = caseState(c), sv = S.solved[c.id];
-    return `<button class="case ${st}" ${st === "locked" ? "disabled" : `data-case="${c.id}"`}>
-      ${pic(c.cover, "cv")}<div class="ov"><small>${c.kind === "weekly" ? "🔥 HAFTALIK" : `📅 ${c.day}-KUN`} · ${"★".repeat(c.stars)} · ${esc(c.dept)}</small>
-      <h3>${esc(c.title)}</h3>${st === "locked" ? `<em>🔒 ${c.kind === "weekly" ? `Yo'llanma uchun 3 ta kunlik ish oching (${dailySolved()}/3)` : "Oldingi ishni yoping"}</em>` : sv ? `<em class="ok">✔ Ochildi · ${sv.grade} · +${sv.pts}</em>` : st === "failed" ? `<em class="bad">✖ To'xtatilgan</em>` : `<em>Tergovni boshlash ›</em>`}</div></button>`;
-  };
+  const daily = curCases().filter((c) => c.kind === "daily"), arch = archCases();
   app.innerHTML = `
   <div class="home">
     <div class="hero">${pic("key_main", "full")}<div class="ov"><h1 class="logo">IZ</h1><p>Har bir jinoyat iz qoldiradi.</p></div></div>
-    <div class="me">${pic("rank_" + Math.min(r, 9), "rk")}<div><b>${esc(S.name)}</b><small>${RANKS[r].name}</small>
+    <div class="mecard">${pic("rank_" + Math.min(r, 9), "rk")}<div><b>${esc(S.name)}</b><small>${RANKS[r].name}</small>
       <div class="bar"><i style="width:${pct}%"></i></div><small>${S.pts} ochko${next ? ` · ${next.name}gacha ${next.pts - S.pts}` : ""}</small></div><div class="money">${MAP.coin ? pic("coin", "coin") : "💰"} ${S.money}</div></div>
-    ${weekly ? `<h2>🔥 Haftalik katta ish</h2><p class="muted">Mukofotli bellashuv. Faqat yo'llanmasi borlar: shu hafta kamida 3 ta kunlik ish ochgan detektivlar.</p>${card(weekly)}` : ""}
-    <h2>📅 Kunlik ishlar</h2><p class="muted">Unvon va reyting uchun.</p>
-    <div class="cases">${daily.map(card).join("")}</div>
+    <h2>🏆 Haftalik sovrinli ish</h2><p class="muted">Yo'llanma oling, ishni oching — eng yuqori ochko olgan detektiv pul mukofotini yutadi.</p>
+    <div id="przbox">${prizeBox()}</div>
+    <h2>📅 Kunlik ishlar</h2><p class="muted">Unvon va reyting uchun. Har biri oldingisini yopgach ochiladi.</p>
+    <div class="cases">${daily.map(caseCard).join("")}</div>
+    <h2>🗄 Arxiv</h2><p class="muted">O'tgan haftalarning ishlari — istalgan vaqt o'ynang.</p>
+    <button class="arch-link" data-go="archive">${pic(pk("archive_banner", "bg_board"), "full")}<span><b>Arxiv ishlari</b><small>${arch.length ? `${arch.length} ta ish` : "Hafta tugagach, ishlar shu yerga o'tadi"} ›</small></span></button>
+  </div>${tabs()}`;
+  loadPrize().then(() => { const b = $("#przbox"); if (b && view.name === "home") { b.innerHTML = prizeBox(); } });
+}
+
+// ---------------- 🗄 Arxiv ----------------
+function renderArchive() {
+  const list = archCases();
+  app.innerHTML = `${topbar("Arxiv")}
+  <div class="page">
+    <div class="hero sm">${pic(pk("archive_banner", "bg_board"), "full")}<div class="ov"><h2>🗄 Ishlar arxivi</h2><p>Har hafta tugagan ishlar shu yerga qo'shiladi.</p></div></div>
+    ${list.length ? `<div class="cases">${list.slice().reverse().map(caseCard).join("")}</div>`
+      : `<div class="empty"><p>Hozircha arxiv bo'sh. Joriy hafta tugagach, shu haftaning ishlari bu yerga o'tadi va ularni istalgan vaqt qayta o'ynash mumkin bo'ladi.</p></div>`}
+    <h2>Ochilgan ishlaringiz</h2>
+    ${CASES.filter((c) => S.solved[c.id]).map((c) => `<button class="arch" data-verdict="${c.id}">${pic(c.cover, "th")}<span><b>${esc(c.title)}</b><small>${S.solved[c.id].grade} · +${S.solved[c.id].pts} · sud qarorini ko'rish</small></span></button>`).join("") || `<p class="muted">Hali ochilgan ish yo'q.</p>`}
   </div>${tabs()}`;
 }
 
@@ -137,9 +177,9 @@ function renderProfile() {
   const acc = S.arrests + S.wrong ? Math.round((S.arrests / (S.arrests + S.wrong)) * 100) : 0;
   const h = Math.floor(S.playMs / 3600000), m = Math.floor((S.playMs % 3600000) / 60000);
   const grades = sol.reduce((a, s) => ((a[s.grade] = (a[s.grade] || 0) + 1), a), {});
-  app.innerHTML = `${topbar("Profil")}
+  app.innerHTML = `${topbar("Profil", null)}
   <div class="page">
-    <div class="me big">${pic("rank_" + Math.min(r, 9), "rk")}<div><b>${esc(S.name)}</b><small>${RANKS[r].name}</small><small>⭐ ${S.pts} ochko · 💰 ${S.money} tanga</small></div></div>
+    <div class="mecard big">${pic("rank_" + Math.min(r, 9), "rk")}<div><b>${esc(S.name)}</b><small>${RANKS[r].name}</small><small>⭐ ${S.pts} ochko · 💰 ${S.money} tanga</small></div></div>
     <div class="stats">
       <div><b>${h} soat ${m} daq</b><small>O'yindagi vaqt</small></div>
       <div><b>${sol.length}</b><small>Ochilgan jinoyatlar</small></div>
@@ -160,24 +200,29 @@ function renderProfile() {
 
 // ---------------- Qoidalar ----------------
 function renderRules() {
-  app.innerHTML = `${topbar("Qoidalar")}
-  <div class="page rules">
-    <h2>Qanday o'ynaladi</h2>
-    <ol>
-      <li><b>Brifing</b> — ish bilan tanishing.</li>
-      <li><b>Joylar</b> — voqea joyiga boring va rasmdan dalillarni o'zingiz toping (rasmni bosing).</li>
-      <li><b>Laboratoriya</b> — dalilni tahlilga yuboring. Natija <b>haqiqiy vaqtda</b> keladi (3–10 daqiqa).</li>
-      <li><b>Kompyuter</b> — shaxslar, kameralar, telefon billingi, bank va tintuv. So'rov javobi ham bir necha daqiqada keladi.</li>
-      <li><b>So'roq</b> — savol bering. Yolg'on gapirsa, <b>dalil ko'rsating</b>. 3 marta noto'g'ri dalil — advokat chaqiradi.</li>
-      <li><b>Doska</b> — topilgan hamma narsa bir joyda.</li>
-      <li><b>Sud</b> — kim, qanday, nega va asosiy dalillarni tayyorlab, ishni sudyaga topshiring. Sudya tekshiradi va moddani o'zi belgilaydi. Xato bo'lsa — ish qaytariladi. <b>3 ta imkoniyat.</b></li>
-    </ol>
-    <h2>💰 Pul va vaqt</h2><p>Tahlil va so'rov natijalarini kutish shart emas — <b>⚡ Tezlashtirish</b> tugmasi bilan pulga darhol oling (har qolgan daqiqa 10 💰). Maslahat — ${HINT_PRICE} 💰. Pul ishni ochganda beriladi, har kuni kirsangiz +${DAILY_BONUS} 💰 bonus.</p>
-    <h2>Ochko</h2><p>To'g'ri jinoyatchi +400, usul +150, sabab +150, har asosiy dalil +50, maslahatsiz va birinchi urinishda topshirish bonusi. Sud ishni rad etsa −100, begunohni ayblasangiz −300.</p>
-    <h2>🏆 Reyting</h2><p>Ochkolaringiz umumiy va haftalik reytingga tushadi. Haftalik reyting har dushanba yangilanadi.</p>
-    <h2>👥 Jamoa</h2><p>5 kishigacha jamoa tuzing va nom bering. Do'stlar kod, havola yoki QR kod orqali qo'shiladi. Har kim ishni o'zi ochadi — a'zolar ochkolari jamoa reytingiga qo'shiladi.</p>
-    <h2>Haftalik ish</h2><p>Shu hafta kamida 3 ta kunlik ish ochgan detektivlar qatnashadi. Har o'yinchida jinoyatchi boshqa bo'lishi mumkin — javobni tarqatish foyda bermaydi.</p>
-    <h2>Muhim</h2><p class="muted">Barcha ism, joy va voqealar o'ylab topilgan. Jinoyat kodeksi moddalari ta'limiy maqsadda ko'rsatiladi — rasmiy matn: <a href="https://lex.uz" target="_blank" rel="noopener">lex.uz</a>. O'yin 18+.</p>
+  const step = (n, img, t, d) => `<div class="rstep">${pic(img, "rimg")}<div><span class="rn2">${n}</span><b>${t}</b><p>${d}</p></div></div>`;
+  const box = (img, t, d, cls = "") => `<div class="rbox ${cls}">${pic(img, "rbg")}<div class="ov"><h3>${t}</h3><p>${d}</p></div></div>`;
+  app.innerHTML = `${topbar("Qoidalar", null)}
+  <div class="page rules2">
+    <div class="hero sm">${pic(pk("rules_hero", "bg_main_menu"), "full")}<div class="ov"><small>DETEKTIV QO'LLANMASI</small><h2>Qanday o'ynaladi</h2><p>7 qadam — voqea joyidan sud hukmigacha.</p></div></div>
+    <div class="rsteps">
+      ${step(1, "scene_grocery", "Brifing", "Ish bilan tanishing: nima bo'ldi, qachon va kimlar gumon ostida.")}
+      ${step(2, "ev_footprint", "Voqea joyi", "Rasmni barmoq bilan bosib, dalillarni o'zingiz toping. Qiynalsangiz — 💡 maslahat.")}
+      ${step(3, "lab_fingerprint", "Laboratoriya", "Dalilni tahlilga yuboring. Natija <b>haqiqiy vaqtda</b> keladi: 3–10 daqiqa.")}
+      ${step(4, "ic_db_cctv", "Kompyuter", "Shaxslar, kameralar, telefon billingi, bank va tintuv. Javob bir necha daqiqada.")}
+      ${step(5, "room_interrogation", "So'roq", "Savol bering. Yolg'on gapirsa — <b>dalil ko'rsating</b>. 3 marta xato — advokat chaqiradi.")}
+      ${step(6, "bg_board", "Doska", "Topilgan hamma narsa bir joyda. Gumondorlarni 🔴 / 🟢 belgilang.")}
+      ${step(7, "court_verdict", "Sud", "Kim, qanday, nega va 3–5 dalilni tayyorlab topshiring. Moddani sudya o'zi belgilaydi. <b>3 ta imkoniyat.</b>")}
+    </div>
+    ${box(pk("prize_banner", "lb_podium"), "🏆 Haftalik sovrin — 100 000 so'm", "10 000 so'mlik yo'llanma (50 ⭐) bilan haftaning sovrinli ishi ochiladi. Dushanba 00:00 da eng yuqori ochko olgan detektiv g'olib — teng bo'lsa, kim oldinroq ochgan. Javobni server tekshiradi, har o'yinchida jinoyatchi boshqa bo'lishi mumkin.", "gold")}
+    <div class="rgrid">
+      <div class="rcard">${pic("coin", "ric")}<b>Tanga va vaqt</b><p>Kutmaslik uchun <b>⚡ Tezlashtirish</b>: har qolgan daqiqa 10 💰. Maslahat — ${HINT_PRICE} 💰. Har kuni kirsangiz +${DAILY_BONUS} 💰.</p></div>
+      <div class="rcard">${pic("medal_1", "ric")}<b>Ochko</b><p>Aybdor +400, usul +150, sabab +150, har asosiy dalil +50. Rad etilsa −100, begunohni ayblasangiz −300.</p></div>
+      <div class="rcard">${pic("trophy", "ric")}<b>Reyting</b><p>Umumiy, haftalik, sovrin va jamoa reytingi. Haftalik — har dushanba yangilanadi.</p></div>
+      <div class="rcard">${pic("team_qr", "ric")}<b>Jamoa</b><p>5 kishigacha. Kod, havola yoki QR bilan qo'shiling — ochkolar jamoaga qo'shiladi.</p></div>
+    </div>
+    ${box(pk("archive_banner", "bg_board"), "🗄 Arxiv", "Har hafta tugagan ishlar arxivga o'tadi. Ularni istalgan vaqt, bepul o'ynash mumkin.")}
+    <div class="note">⚠️ Barcha ism, joy va voqealar o'ylab topilgan. Jinoyat kodeksi moddalari ta'limiy maqsadda — rasmiy matn: <a href="https://lex.uz" target="_blank" rel="noopener">lex.uz</a>. O'yin 18+.</div>
   </div>${tabs()}`;
 }
 
@@ -202,34 +247,105 @@ async function sync() {
 const qs = new URLSearchParams(location.search);
 const startParam = (tg && tg.initDataUnsafe && tg.initDataUnsafe.start_param) || "";
 let inviteCode = (qs.get("team") || (startParam.startsWith("team_") ? startParam.slice(5) : "")).toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 6);
-if (qs.get("view") === "top") view = { name: "top" };
+if (["top", "prize", "archive"].includes(qs.get("view"))) view = { name: qs.get("view") };
+if (startParam === "prize") view = { name: "prize" };
 if (inviteCode) view = { name: "team" };
 const medal = (i) => (i < 3 ? (MAP.medal_3 && MAP["medal_" + (i + 1)] ? pic("medal_" + (i + 1), "md") : `<span class="mde">${["🥇", "🥈", "🥉"][i]}</span>`) : `<span class="rn">${i + 1}</span>`);
 const notTg = () => `<div class="note">📱 Reytingga tushish va jamoa tuzish uchun o'yinni Telegram'da oching: <a href="https://t.me/${BOT}" target="_blank" rel="noopener">@${BOT}</a></div>`;
 
+// ---------------- 🏆 Haftalik sovrinli ish ----------------
+let PZ = null;
+async function loadPrize() {
+  const r = await call("/api/prize", { action: "status" });
+  if (r.error) return PZ;
+  PZ = r;
+  const c = prizeCase();
+  if (c && r.me) {
+    // Server tanlagan variant — hamma uchun adolatli, javobni tarqatish foyda bermaydi
+    if (S.variant[c.id] !== r.me.variant || S.prizeWeek !== r.week) {
+      S.variant[c.id] = r.me.variant; delete S.prog[c.id]; S.prizeWeek = r.week; save();
+    }
+    const p = prog(c.id); p.attempts = r.me.attempts; if (r.me.failed) p.failed = true; save();
+  }
+  return PZ;
+}
+async function buyEntry() {
+  if (!inTg()) return toast("Yo'llanma faqat Telegram ichida olinadi.");
+  const r = await call("/api/prize", { action: "invoice" });
+  if (r.error) return toast(esc(r.error));
+  if (r.paid) { await loadPrize(); return renderPrize(); }
+  const after = async (st) => {
+    if (st !== "paid") return st === "failed" ? toast("To'lov amalga oshmadi.") : null;
+    toast("✅ To'lov qabul qilindi! Ish ochilmoqda…"); haptic("heavy");
+    for (let i = 0; i < 10; i++) { await loadPrize(); if (PZ && PZ.me) break; await new Promise((res) => setTimeout(res, 1500)); }
+    if (view.name === "prize") renderPrize();
+  };
+  if (tg && tg.openInvoice) tg.openInvoice(r.link, after); else window.open(r.link, "_blank");
+}
+async function renderPrize() {
+  const draw = () => {
+    const p = PZ, c = prizeCase(), me = p && p.me;
+    const left = p ? Math.max(0, p.ends - Date.now()) : 0, d = Math.floor(left / 86400000), h = Math.floor((left % 86400000) / 3600000), m = Math.floor((left % 3600000) / 60000);
+    const cta = !inTg() ? notTg()
+      : !p ? `<p class="muted">⏳ Yuklanmoqda…</p>`
+      : !me ? `<button class="btn big gold" id="buy">🎟 Yo'llanma olish — ${sumFmt(p.entry)} so'm (${p.stars} ⭐)</button><p class="muted small">To'lov Telegram Stars orqali, Telegram ichida xavfsiz amalga oshadi.</p>`
+      : me.done ? `<div class="mine">✔ Ishni ochdingiz: <b>${me.pts}</b> ochko${p.mine && p.mine.rank ? ` · hozir <b>#${p.mine.rank}</b>-o'rin` : ""}</div>`
+      : me.failed ? `<p class="bad">✖ Bu hafta imkoniyatlar tugadi. Keyingi haftada omad!</p>`
+      : `<button class="btn big" data-case="${c.id}">🔥 Tergovni boshlash ›</button><p class="muted small">Imkoniyat: ${3 - me.attempts}/3</p>`;
+    app.innerHTML = `${topbar("Sovrinli ish", null)}
+    <div class="page prizepage">
+      <div class="hero prz">${pic(pk("prize_banner", "lb_podium"), "full")}<div class="ov"><small>🏆 HAFTALIK SOVRIN</small><b class="sum">${sumFmt(p ? p.prize : 100000)} so'm</b><span>⏳ ${d} kun ${h} soat ${m} daqiqa qoldi</span></div></div>
+      ${c ? `<div class="case-mini">${pic(c.cover, "th")}<div><small>Bu haftaning ishi</small><b>${esc(c.title)}</b><small>${"★".repeat(c.stars)} · ${esc(c.dept)} · ${p ? p.players : "…"} qatnashchi</small></div></div>` : ""}
+      ${cta}
+      <div class="steps">
+        <div>${pic("ic_case", "ti")}<b>1. Yo'llanma</b><small>${sumFmt(p ? p.entry : 10000)} so'm — ish siz uchun ochiladi</small></div>
+        <div>${pic("ic_notebook", "ti")}<b>2. Tergov</b><small>Dalillar hafta davomida kunma-kun ochiladi</small></div>
+        <div>${pic("ic_badge", "ti")}<b>3. Sud</b><small>3 ta imkoniyat. Javobni server tekshiradi</small></div>
+        <div>${pic(pk("medal_1", "ic_badge"), "ti")}<b>4. G'olib</b><small>Dushanba 00:00 da eng yuqori ochko — ${sumFmt(p ? p.prize : 100000)} so'm</small></div>
+      </div>
+      <h2>📊 Shu hafta natijalari</h2>
+      ${p && p.rows.length ? `<ol class="lb">${p.rows.map((x, i) => `<li class="${x.me ? "you" : ""} ${i < 3 ? "p" + (i + 1) : ""}">${medal(i)}<div><b>${esc(x.name)}</b><small>${i === 0 ? "💰 Hozircha g'olib" : ""}</small></div><em>${x.pts}</em></li>`).join("")}</ol>` : `<p class="muted">Hali hech kim ishni ochmadi. Birinchi bo'ling!</p>`}
+      ${p && p.last ? `<div class="note">🏆 O'tgan hafta g'olibi: <b>${esc(p.last.name)}</b> — ${p.last.pts} ochko</div>` : ""}
+      <p class="muted small">Ochko: aybdor 400 + usul 150 + sabab 150 + dalillar 250 gacha + kam urinish 150 gacha (maks. 1100). Teng bo'lsa — kim oldinroq ochgan. Har o'yinchida jinoyatchi boshqa bo'lishi mumkin. G'olibga bot xabar yuboradi, mukofot @isayevv_uzb orqali beriladi.</p>
+    </div>${tabs()}`;
+    const b = $("#buy"); if (b) b.onclick = buyEntry;
+  };
+  draw();
+  if (inTg()) { await loadPrize(); if (view.name === "prize") draw(); }
+}
+
 async function renderTop() {
   const scope = view.scope || "all";
-  const T = [["all", "Umumiy"], ["week", "Haftalik"], ["teams", "Jamoalar"]];
-  app.innerHTML = `${topbar("Reyting")}
-  <div class="page top">
-    <div class="hero sm">${pic(pk("lb_banner", "key_main"), "full")}<div class="ov"><h2>🏆 Eng yaxshi detektivlar</h2><p>${scope === "week" ? "Shu hafta to'plangan ochkolar. Har dushanba yangilanadi." : scope === "teams" ? "Jamoa a'zolari ochkolarining yig'indisi." : "Barcha vaqt davomida to'plangan ochkolar."}</p></div></div>
+  const T = [["all", "Umumiy"], ["week", "Haftalik"], ["prize", "🏆 Sovrin"], ["teams", "Jamoalar"]];
+  app.innerHTML = `${topbar("Reyting", null)}
+  <div class="page lbpage">
+    <div class="hero sm">${pic(pk("lb_banner", "key_main"), "full")}<div class="ov"><h2>🏆 Eng yaxshi detektivlar</h2><p>${scope === "prize" ? "Haftalik sovrinli ish natijalari. G'olib pul mukofotini oladi." : scope === "week" ? "Shu hafta to'plangan ochkolar. Har dushanba yangilanadi." : scope === "teams" ? "Jamoa a'zolari ochkolarining yig'indisi." : "Barcha vaqt davomida to'plangan ochkolar."}</p></div></div>
     <nav class="seg">${T.map(([k, n]) => `<button class="${k === scope ? "on" : ""}" data-scope="${k}">${n}</button>`).join("")}</nav>
     ${inTg() ? "" : notTg()}
     <div id="lb"><p class="muted">⏳ Yuklanmoqda…</p></div>
   </div>${tabs()}`;
   if (inTg()) await sync();
+  if (scope === "prize") {
+    await loadPrize();
+    if (view.name !== "top" || view.scope !== "prize") return;
+    const p = PZ, box = $("#lb");
+    if (!p) { box.innerHTML = `<p class="bad">Yuklab bo'lmadi. Internetni tekshiring.</p>`; return; }
+    box.innerHTML = `<button class="prize sm" data-go="prize"><div class="ov"><b class="sum">${sumFmt(p.prize)} so'm</b><span>🎟 Yo'llanma ${sumFmt(p.entry)} so'm · 👥 ${p.players} qatnashchi ›</span></div></button>` +
+      (p.rows.length ? `<ol class="lb">${p.rows.map((x, i) => `<li class="${x.me ? "you" : ""} ${i < 3 ? "p" + (i + 1) : ""}">${medal(i)}<div><b>${esc(x.name)}</b></div><em>${x.pts}</em></li>`).join("")}</ol>` : `<p class="muted">Bu hafta hali hech kim sovrinli ishni ochmadi.</p>`);
+    return;
+  }
   const r = await call("/api/top", { scope });
   if (view.name !== "top" || (view.scope || "all") !== scope) return;
   const box = $("#lb");
   if (r.error) { box.innerHTML = `<p class="bad">Reytingni yuklab bo'lmadi. Internetni tekshiring.</p>`; return; }
   const team = scope === "teams";
   box.innerHTML = (r.mine && r.mine.pts > 0 ? `<div class="mine">Sizning ${team ? "jamoangiz" : "o'rningiz"}: <b>#${r.mine.rank}</b> · ${r.mine.pts} ochko</div>` : inTg() && !team ? `<div class="mine">Hali reytingda yo'qsiz — birinchi ishni oching!</div>` : "") +
-    (r.rows.length ? `<ol class="lb">${r.rows.map((x, i) => `<li class="${x.me ? "me" : ""} ${i < 3 ? "p" + (i + 1) : ""}">${medal(i)}<div><b>${esc(x.name)}</b><small>${team ? `👥 ${x.n} a'zo` : `✔ ${x.solved} ish${x.team ? ` · 👥 ${esc(x.team)}` : ""}`}</small></div><em>${x.pts}</em></li>`).join("")}</ol>`
+    (r.rows.length ? `<ol class="lb">${r.rows.map((x, i) => `<li class="${x.me ? "you" : ""} ${i < 3 ? "p" + (i + 1) : ""}">${medal(i)}<div><b>${esc(x.name)}</b><small>${team ? `👥 ${x.n} a'zo` : `✔ ${x.solved} ish${x.team ? ` · 👥 ${esc(x.team)}` : ""}`}</small></div><em>${x.pts}</em></li>`).join("")}</ol>`
       : `<div class="empty">${pic(pk("lb_empty", "bg_board"), "wide")}<p>Hali hech kim yo'q. Birinchi bo'ling!</p></div>`);
 }
 
 async function renderTeam() {
-  app.innerHTML = `${topbar("Jamoa")}<div class="page team" id="tm"><p class="muted">⏳ Yuklanmoqda…</p></div>${tabs()}`;
+  app.innerHTML = `${topbar("Jamoa", null)}<div class="page team" id="tm"><p class="muted">⏳ Yuklanmoqda…</p></div>${tabs()}`;
   const box = $("#tm");
   if (!inTg()) { box.innerHTML = `<div class="hero sm">${pic(pk("team_banner", "P17-24"), "full")}</div><h2>👥 Jamoa bilan o'ynash</h2><p>5 kishigacha jamoa tuzing, do'stlaringizni kod, havola yoki QR orqali chaqiring. Har kim ishlarni o'zi ochadi — ochkolar jamoa reytingiga qo'shiladi.</p>${notTg()}`; return; }
   await sync();
@@ -247,7 +363,7 @@ function teamView(t, peek) {
     try { const q = qrcode(0, "M"); q.addData(link); q.make(); qrImg = q.createDataURL(6, 2); } catch (e) {}
     box.innerHTML = `<div class="hero sm">${pic(pk("team_banner", "P17-24"), "full")}<div class="ov"><small>JAMOA</small><h2>${esc(t.name)}</h2><p>🏆 Jamoalar orasida #${t.rank} · ${t.total} ochko</p></div></div>
       <h3>A'zolar (${t.members.length}/${t.max})</h3>
-      <ol class="lb">${t.members.map((m, i) => `<li class="${m.me ? "me" : ""}">${medal(i)}<div><b>${esc(m.name)}${m.owner ? " 👑" : ""}</b><small>Shu hafta: ${m.week}</small></div><em>${m.pts}</em></li>`).join("")}</ol>
+      <ol class="lb">${t.members.map((m, i) => `<li class="${m.me ? "you" : ""}">${medal(i)}<div><b>${esc(m.name)}${m.owner ? " 👑" : ""}</b><small>Shu hafta: ${m.week}</small></div><em>${m.pts}</em></li>`).join("")}</ol>
       ${t.members.length < t.max ? `<div class="invite"><h3>➕ Do'stni chaqirish</h3>
         <div class="code">Kod: <b>${t.code}</b></div>
         ${qrImg ? `<img class="qr" src="${qrImg}" alt="QR kod">` : ""}
@@ -293,7 +409,8 @@ const pending = () => Object.keys(P.labs).filter((e) => !labDone(e)).length + Ob
 const found = (e) => P.found.includes(e);
 function addEv(e) { if (!found(e)) { P.found.push(e); save(); toast(`🔎 Yangi dalil: <b>${esc(C.evidence[e].name)}</b>`); haptic("medium"); } }
 const labDone = (e) => P.labs[e] && Date.now() >= P.labs[e];
-const weekDay = () => Math.floor((Date.now() - P.start) / 86400000) + 1;
+const weekStart = () => { const d = new Date(Date.now() + 5 * 3600000); d.setUTCHours(0, 0, 0, 0); d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7)); return d.getTime() - 5 * 3600000; };
+const weekDay = () => Math.floor((Date.now() - (C.kind === "weekly" && setOf(C) === CUR ? weekStart() : P.start)) / 86400000) + 1;
 const evOpen = (e) => !C.evidence[e].day || weekDay() >= C.evidence[e].day;
 
 function renderCase() {
@@ -439,7 +556,7 @@ function arrest() {
     <h3>3. NEGA QILGAN?</h3>${sol.whys.map((h, i) => `<label class="opt"><input type="radio" name="why" value="${i}"> ${esc(h)}</label>`).join("")}
     <h3>4. SUDGA DALILLAR (3–5)</h3><div class="pick">${P.found.map((e) => `<label>${pic(evImg(e), "evi")}<input type="checkbox" name="ev" value="${e}"><span>${esc(C.evidence[e].name)}</span></label>`).join("") || "<p class='muted'>Dalil yo'q.</p>"}</div>
     <button class="btn red" id="do-arrest">⚖️ Sudyaga topshirish</button></div>`;
-  $("#do-arrest").onclick = () => {
+  $("#do-arrest").onclick = async () => {
     const who = [...document.querySelectorAll("[name=who]:checked")].map((x) => x.value);
     const how = document.querySelector("[name=how]:checked"), why = document.querySelector("[name=why]:checked");
     const ev = [...document.querySelectorAll("[name=ev]:checked")].map((x) => x.value);
@@ -454,6 +571,24 @@ function arrest() {
       haptic("heavy");
       if (P.failed) setTimeout(() => go("home"), 300); else renderCase();
     };
+    // 🏆 Sovrinli ish: hukmni server chiqaradi (aldashning iloji yo'q)
+    if (C.kind === "weekly" && setOf(C) === CUR) {
+      const btn = $("#do-arrest"); btn.disabled = true; btn.textContent = "⏳ Sudya ko'rib chiqmoqda…";
+      const r = await call("/api/prize", { action: "submit", who, how: +how.value, why: +why.value, ev });
+      if (r.error) { btn.disabled = false; btn.textContent = "⚖️ Sudyaga topshirish"; return toast(esc(r.error === "net" ? "Internet bilan muammo." : r.error)); }
+      if (!r.ok) {
+        P.attempts = r.attempts - 1; // reject() bittaga oshiradi
+        if (r.reason === "who") { S.wrong++; return reject("Ayb isbotlanmadi.", "Ko'rsatilgan shaxsning alibisi tasdiqlandi. Siz begunoh odamni aybladingiz. Haqiqiy aybdor hali ozodlikda.", 300); }
+        return reject("Dalillar yetarli emas.", "Taqdim etilgan dalillar ayblovni isbotlamaydi. Ayblanuvchini jinoyat bilan bog'laydigan dalillarni keltiring.", 100);
+      }
+      const r2 = r.pts / 1100, grade = r2 > 0.85 ? "S" : r2 > 0.7 ? "A" : r2 > 0.55 ? "B" : r2 > 0.4 ? "C" : "D", money = Math.round(r.pts / 8);
+      S.solved[C.id] = { pts: r.pts, grade, money, at: Date.now(), how: +how.value === sol.how, why: +why.value === sol.why, who, prize: true };
+      const before = rankOf(S.pts);
+      S.pts += r.pts; S.money += money; S.arrests += who.length; save(); sync();
+      if (PZ) PZ.me = { ...(PZ.me || {}), done: true, pts: r.pts };
+      setTimeout(() => toast(`🏆 Sovrin reytingida: #${r.rank}-o'rin`), 600);
+      return go("verdict", { id: C.id, rankUp: rankOf(S.pts) > before });
+    }
     if (!right) { S.wrong++; return reject("Ayb isbotlanmadi.", "Ko'rsatilgan shaxsning alibisi tasdiqlandi. Siz begunoh odamni aybladingiz. Haqiqiy aybdor hali ozodlikda.", 300); }
     if (good.length < 2) return reject("Dalillar yetarli emas.", "Taqdim etilgan dalillar ayblovni isbotlamaydi. Ayblanuvchini jinoyat bilan bog'laydigan dalillarni keltiring.", 100);
     // Ochko

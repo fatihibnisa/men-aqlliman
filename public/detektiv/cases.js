@@ -21,7 +21,7 @@ export const LAB_TYPES = {
 export const CASES = [
   // ---------------------------------------------------------------- 1
   {
-    id: "d1", kind: "daily", day: 1, stars: 1, dept: "Jinoiy qidiruv",
+    id: "d1", week: "2026-12-07", kind: "daily", day: 1, stars: 1, dept: "Jinoiy qidiruv",
     title: "Kassadagi bo'shliq", cover: "scene_grocery",
     brief: "Chilonzordagi «Baraka» oziq-ovqat do'konidan kechasi kassadagi 48 mln so'm yo'qoldi. Eshik buzilmagan, kamera ishlamagan. Do'kon egasi ertalab 07:30 da bilib qolgan.",
     hours: 14,
@@ -74,7 +74,7 @@ export const CASES = [
 
   // ---------------------------------------------------------------- 2
   {
-    id: "d2", kind: "daily", day: 2, stars: 2, dept: "Kiber / Iqtisodiy",
+    id: "d2", week: "2026-12-07", kind: "daily", day: 2, stars: 2, dept: "Kiber / Iqtisodiy",
     title: "Buvining kartasi", cover: "P16-4",
     brief: "72 yoshli Saodat opaga «bank xavfsizlik xizmati»dan qo'ng'iroq bo'ldi: «Kartangiz bloklanmoqda, SMS kodni ayting». Buvi kodni aytdi — kartadan 14 mln so'm (butun jamg'armasi) yechib olindi.",
     hours: 14,
@@ -121,7 +121,7 @@ export const CASES = [
 
   // ---------------------------------------------------------------- 3
   {
-    id: "d3", kind: "daily", day: 3, stars: 2, dept: "Jinoiy qidiruv",
+    id: "d3", week: "2026-12-07", kind: "daily", day: 3, stars: 2, dept: "Jinoiy qidiruv",
     title: "Bozordagi tortib olish", cover: "scene_bazaar",
     brief: "Kunduzi 14:20 da bozorda meva sotuvchi Gulnora opaning qo'lidan kunlik tushum solingan temir qutini kapyushonli yigit tortib olib qochdi. Qutida 9 mln so'm bor edi.",
     hours: 14,
@@ -170,7 +170,7 @@ export const CASES = [
 
   // ---------------------------------------------------------------- 4
   {
-    id: "d4", kind: "daily", day: 4, stars: 2, dept: "Jinoiy qidiruv",
+    id: "d4", week: "2026-12-07", kind: "daily", day: 4, stars: 2, dept: "Jinoiy qidiruv",
     title: "Kelinning sepi", cover: "P16-14",
     brief: "«Oq saroy» to'yxonasida to'y paytida kelinxonadagi qutidan kelinning oltin to'plami (taxminan 120 mln so'm) yo'qoldi. Bilib qolishganda mehmonlar tarqalgan edi.",
     hours: 14,
@@ -214,7 +214,7 @@ export const CASES = [
 
   // ---------------------------------------------------------------- 5
   {
-    id: "d5", kind: "daily", day: 5, stars: 3, dept: "Iqtisodiy",
+    id: "d5", week: "2026-12-07", kind: "daily", day: 5, stars: 3, dept: "Iqtisodiy",
     title: "Hisobdagi teshik", cover: "P16-21",
     brief: "«Nur Qurilish» MChJ direktori yil oxirida kompaniyadan 1,2 mlrd so'm yo'qolganini aniqladi. Pullar «Mega Trade» degan yetkazib beruvchiga o'tkazilgan, lekin material kelmagan.",
     hours: 16,
@@ -263,7 +263,7 @@ export const CASES = [
 
   // ---------------------------------------------------------------- WEEKLY
   {
-    id: "w1", kind: "weekly", stars: 4, dept: "Jinoiy qidiruv",
+    id: "w1", week: "2026-12-07", kind: "weekly", stars: 4, dept: "Jinoiy qidiruv",
     title: "Kanal bo'yidagi jasad", cover: "P17-23",
     brief: "Seshanba ertalab 06:40 da baliqchi shahar kanali bo'yida erkak jasadini topdi. Bu — Bahodir Qodirov, 52 yosh, «Qodirov Qurilish» egasi. Ekspertiza: boshiga og'ir to'mtoq narsa bilan zarba berilgan, keyin tirik holda suvga tashlangan. O'lim vaqti — 23:00–01:00. Oxirgi marta u kechqurun «Navro'z» choyxonasida hamkori bilan ovqatlangan.",
     hours: 40,
