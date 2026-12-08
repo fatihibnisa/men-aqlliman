@@ -554,7 +554,7 @@ function talk() {
     <div class="log">${t.lines.map((l) => `<p class="${l[0]}">${esc(l[1])}</p>`).join("")}</div>
     ${t.lawyer ? `<p class="bad">⚖ ${esc(s.name)} advokat talab qildi. So'roq tugadi.</p>` : `<div class="qs">${s.q.map((q, i) => {
       const asked = t.asked.includes(i), done = t.asked.includes("c" + i);
-      return `<div><button class="btn sm ${asked ? "ghost" : ""}" data-ask="${i}">${esc(q.q)}</button>${asked && q.contra && !done ? `<button class="btn sm red" data-show="${i}">📂 Dalil ko'rsatish</button>` : ""}</div>`; }).join("")}</div>`}`;
+      return `<div><button class="btn sm ${asked ? "ghost" : ""}" data-ask="${i}">${esc(q.q)}</button>${asked && !done ? `<button class="btn sm red" data-show="${i}">📂 Dalil ko'rsatish</button>` : ""}</div>`; }).join("")}</div>`}`;
   const L = $(".log"); L.scrollTop = L.scrollHeight;
 }
 function ask(i) {
@@ -570,12 +570,32 @@ function showEv(i) {
   $("#do-show").onclick = () => {
     const sel = [...document.querySelectorAll(".pick input:checked")].map((x) => x.value);
     closeModal(); if (!sel.length) return;
-    const t = P.talk[s.id], need = q.contra.ev;
+    const t = P.talk[s.id];
     const ready = (e) => !C.evidence[e].lab || labDone(e) || !C.evidence[e].lab.r || C.evidence[e].lab.r === "—";
-    const ok = need.every((e) => sel.includes(e) && ready(e)) && sel.every((e) => need.includes(e));
+    const need = q.contra ? q.contra.ev : null;
+    const ok = need && need.every((e) => sel.includes(e) && ready(e)) && sel.every((e) => need.includes(e));
     t.lines.push(["me", "📂 " + sel.map((e) => C.evidence[e].name).join(", ")]);
     if (ok) { t.asked.push("c" + i); t.lines.push(["him", q.contra.a]); t.mood = q.contra.confess ? "confess" : "nervous"; if (q.contra.confess) t.confess = true; haptic("heavy"); }
-    else { t.wrong++; t.mood = "angry"; t.lines.push(["him", t.wrong >= 3 ? "Bo'ldi! Advokatimsiz boshqa gapirmayman." : "Bu nima? Bu hech narsani isbotlamaydi!"]); if (t.wrong >= 3) t.lawyer = true; }
+    else {
+      // Javobga qarab o'yinchi o'zi xulosa chiqaradi: aybsiz odam xotirjam tushuntiradi, aybdor esa o'ziga tegishli dalilda asabiylashadi.
+      const nm = s.name.split(" ")[0], guilty = s.guilty || (C.solution.who || []).includes(s.id);
+      const about = (e) => { const d = C.evidence[e]; return [d.name, d.text, d.lab && labDone(e) ? d.lab.r : ""].join(" ").includes(nm); };
+      const mine = sel.filter(about), key = sel.filter((e) => (C.solution.keys || []).includes(e) && ready(e));
+      const pick = (a) => a[(t.lines.length + sel.length) % a.length];
+      let a;
+      if (guilty && (mine.length || key.length)) {
+        t.mood = "nervous"; haptic("medium");
+        a = pick(["(ko'zini olib qochdi) ...Bu hech narsani isbotlamaydi.", "Bu qayerdan chiqdi? Men... Tasodif bu, shunchaki tasodif.", "(peshonasidagi terni artdi) Men buni tushuntirib bera olaman... keyinroq.", "(uzoq jim qoldi) Siz meni ayblamoqchimisiz? Isbot qani?"]);
+      } else if (mine.length) {
+        t.mood = "calm";
+        a = pick([`Ha, bu men bilan bog'liq — yashirmayman. Lekin jinoyatga aloqam yo'q: «${s.alibi}».`, `To'g'ri, bu meniki. Buning oddiy izohi bor. Yana aytaman: «${s.alibi}» — tekshiring.`]);
+      } else {
+        t.wrong++; t.mood = guilty ? "calm" : "angry";
+        a = t.wrong >= 3 ? "Bo'ldi! Advokatimsiz boshqa gapirmayman." : guilty ? pick(["Menga bu nimaga kerak? Hech narsa bilmayman.", "Bu menga aloqasi yo'q. Vaqtimni olmang."]) : pick([`Bu dalilni birinchi ko'rishim. Menga aloqasi yo'q — «${s.alibi}».`, `Buning menga nima aloqasi bor? Tekshiravering: «${s.alibi}».`]);
+        if (t.wrong >= 3) t.lawyer = true;
+      }
+      t.lines.push(["him", a]);
+    }
     save(); talk();
   };
 }
