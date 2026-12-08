@@ -148,7 +148,7 @@
     photoCache.set(k, p); return p;
   }
   const initials = (n) => esc(String(n || "?").trim().split(/\s+/).map((w) => w[0]).slice(0, 2).join("").toUpperCase());
-  const ava = (x, size = 44) => `<span class="ava" data-ava="${x.id}" style="width:${size}px;height:${size}px;font-size:${size * 0.38}px">${initials(x.name)}</span>`;
+  const ava = (x, size = 32) => `<span class="ava" data-ava="${x.id}" style="width:${size}px;height:${size}px;font-size:${size * 0.38}px">${initials(x.name)}</span>`;
   async function fillAvatars(root, big) {
     const els = [...root.querySelectorAll("[data-ava]")];
     let i = 0;
@@ -171,7 +171,7 @@
           <div class="st gold"><small>Bugun kirdi</small><b>+${r.today.join}</b><em>7 kun: +${r.week.join}</em></div>
           <div class="st ${r.today.left ? "warn" : ""}"><small>Bugun chiqdi</small><b>−${r.today.left}</b><em>7 kun: −${r.week.left}</em></div></div>
         <div class="seg" style="margin-top:12px">${[["", "Hammasi"], ["join", "🟢 Kirganlar"], ["left", "🔴 Chiqqanlar"], ["back", "🔵 Qaytganlar"], ["paid", "💰 To'laganlar"]].map(([k, n]) => `<button data-fk="${k}" class="${k === kf ? "on" : ""}">${n}</button>`).join("")}</div>
-        <div class="card">${r.rows.length ? r.rows.map((e) => `<div class="urow" data-user="${e.uid}">${ava({ id: e.uid, name: e.name }, 36)}<div style="flex:1;min-width:0"><b>${esc(e.name || "id " + e.uid)}</b>${e.username ? ` <span class="mut small">@${esc(e.username)}</span>` : ""}<br><span class="small">${(kindTxt[e.kind] || ["•", e.kind])[0]} ${(kindTxt[e.kind] || ["", e.kind])[1]}${e.detail && e.kind !== "left" ? ` <span class="mut">· ${esc(e.kind === "join" || e.kind === "back" ? srcName(e.detail) : e.detail)}</span>` : ""}</span></div><span class="mut small" style="text-align:right">${ago(e.at)}<br>${dt(e.at)}</span></div>`).join("") : `<p class="mut">Hali hodisa yo'q.</p>`}</div>`;
+        <div class="card">${r.rows.length ? r.rows.map((e) => `<div class="urow" data-user="${e.uid}">${ava({ id: e.uid, name: e.name }, 28)}<div style="flex:1;min-width:0"><b>${esc(e.name || "id " + e.uid)}</b>${e.username ? ` <span class="mut small">@${esc(e.username)}</span>` : ""}<br><span class="small">${(kindTxt[e.kind] || ["•", e.kind])[0]} ${(kindTxt[e.kind] || ["", e.kind])[1]}${e.detail && e.kind !== "left" ? ` <span class="mut">· ${esc(e.kind === "join" || e.kind === "back" ? srcName(e.detail) : e.detail)}</span>` : ""}</span></div><span class="mut small" style="text-align:right">${ago(e.at)}<br>${dt(e.at)}</span></div>`).join("") : `<p class="mut">Hali hodisa yo'q.</p>`}</div>`;
       return fillAvatars(box);
     }
     if (sb === "log") {
@@ -210,7 +210,7 @@
     const link = uname ? `https://t.me/${uname}` : `tg://user?id=${u.id}`;
     m.innerHTML = `<button id="pback" style="margin-bottom:12px">‹ Orqaga</button>
       <div class="card" style="text-align:center">
-        <div style="display:flex;justify-content:center">${ava({ id: u.id, name: u.name }, 112)}</div>
+        <div style="display:flex;justify-content:center">${ava({ id: u.id, name: u.name }, 72)}</div>
         <h2 style="margin:10px 0 2px">${esc((t && t.name) || u.name)}${u.premium ? " ⭐" : ""}</h2>
         <div class="mut">${uname ? "@" + esc(uname) + " · " : ""}id <code>${u.id}</code></div>
         ${t && t.bio ? `<p class="small" style="margin:8px 0 0">${esc(t.bio)}</p>` : ""}
