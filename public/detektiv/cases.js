@@ -416,3 +416,20 @@ export const PLACES = {
   strict: { name: "Qattiq tartibli koloniya", img: "prison_strict", text: "Ikki qavat panjara, tikanli sim. Uchrashuvlar va posilkalar juda kam. Og'ir jinoyatlar uchun." },
   special: { name: "Maxsus tartibli koloniya", img: "prison_special", text: "Eng qattiq tartib: kamerada saqlash, eng kam huquqlar." },
 };
+
+// Dalillarning rasmdagi aniq joyi (foizda: [x, y]). Kalit: "ishId:joyId".
+export const POS = {
+  "d1:shop": { glass: [84, 66], mud: [46, 93], wire: [66, 21], door: [34, 45], butt: [23, 90] },
+  "d2:home": { oldphone: [39, 80], sms: [51, 75], pin: [44, 70], pc: [18, 28] },
+  "d3:stall": { spice: [30, 61], print: [38, 87], scratch: [66, 70] },
+  "d3:alley": { box: [51, 73] },
+  "d4:room": { box: [68, 80], lip: [87, 40], sequin: [40, 86], handle: [33, 42] },
+  "d5:acc": { pay: [34, 65], sign: [37, 81], stamp: [53, 74], pw: [10, 32] },
+  "d5:mega": { empty: [48, 60] },
+  "w1:canal": { body: [66, 68], drag: [35, 58], button: [49, 87] },
+  "w1:office": { contract: [64, 79], policy: [23, 36] },
+  "w1:home": { cups: [61, 63], pills: [78, 74] },
+  "w1:garage": { trunk: [71, 60], hair: [65, 47] },
+  "w1:partner": { suitcase: [59, 50] },
+  "w1:flat": { envelope: [47, 85] },
+};

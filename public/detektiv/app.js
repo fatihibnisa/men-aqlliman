@@ -1,7 +1,7 @@
 // =====================================================
 //  IZ — detektiv o'yini (Mini App + sayt)
 // =====================================================
-import { CASES, COST, LAB_TYPES, RANKS, PLACES } from "./cases.js";
+import { CASES, COST, LAB_TYPES, RANKS, PLACES, POS } from "./cases.js?v=3";
 
 const tg = window.Telegram && window.Telegram.WebApp;
 try { tg && tg.ready(); tg && tg.expand(); tg && tg.setHeaderColor && tg.setHeaderColor("#0b0f17"); } catch (e) {}
@@ -209,7 +209,7 @@ function brief() {
 
 // --- Joylar va dalil qidirish
 function hash(s) { let h = 2166136261; for (const ch of s) h = Math.imul(h ^ ch.charCodeAt(0), 16777619); return (h >>> 0) / 4294967295; }
-function spot(sceneId, e) { return { x: 12 + hash(sceneId + e + "x") * 76, y: 18 + hash(sceneId + e + "y") * 64 }; }
+function spot(sceneId, e) { const p = (POS[C.id + ":" + sceneId] || {})[e]; if (p) return { x: p[0], y: p[1] }; return { x: 12 + hash(sceneId + e + "x") * 76, y: 18 + hash(sceneId + e + "y") * 64 }; }
 function scenes() {
   const sid = view.scene;
   if (!sid) {
