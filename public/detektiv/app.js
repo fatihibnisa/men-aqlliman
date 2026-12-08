@@ -194,6 +194,7 @@ function renderProfile() {
     <h2>Ishlar arxivi</h2>
     ${CASES.filter((c) => S.solved[c.id]).map((c) => `<button class="arch" data-verdict="${c.id}">${pic(c.cover, "th")}<span><b>${esc(c.title)}</b><small>${S.solved[c.id].grade} · +${S.solved[c.id].pts} · sud qarorini ko'rish</small></span></button>`).join("") || `<p class="muted">Hali ochilgan ish yo'q.</p>`}
     <button class="btn ghost" id="rename">Ismni o'zgartirish</button>
+    <a class="help" href="https://t.me/isayevv_uzb" target="_blank" rel="noopener"><span>🛟</span><div><b>Muammo yoki shikoyat</b><small>@isayevv_uzb ga yozing</small></div><em>›</em></a>
   </div>${tabs()}`;
   $("#rename").onclick = () => { const n = prompt("Ismingiz:", S.name); if (n && n.trim()) { S.name = n.trim().slice(0, 24); save(); render(); } };
 }
@@ -222,6 +223,7 @@ function renderRules() {
       <div class="rcard">${pic("team_qr", "ric")}<b>Jamoa</b><p>5 kishigacha. Kod, havola yoki QR bilan qo'shiling — ochkolar jamoaga qo'shiladi.</p></div>
     </div>
     ${box(pk("archive_banner", "bg_board"), "🗄 Arxiv", "Har hafta tugagan ishlar arxivga o'tadi. Ularni istalgan vaqt, bepul o'ynash mumkin.")}
+    <a class="help" href="https://t.me/isayevv_uzb" target="_blank" rel="noopener"><span>🛟</span><div><b>Muammo yoki shikoyat bormi?</b><small>Telegram: @isayevv_uzb — yozing, tez javob beramiz</small></div><em>›</em></a>
     <div class="note">⚠️ Barcha ism, joy va voqealar o'ylab topilgan. Jinoyat kodeksi moddalari ta'limiy maqsadda — rasmiy matn: <a href="https://lex.uz" target="_blank" rel="noopener">lex.uz</a>. O'yin 18+.</div>
   </div>${tabs()}`;
 }
@@ -307,6 +309,7 @@ async function renderPrize() {
       ${p && p.rows.length ? `<ol class="lb">${p.rows.map((x, i) => `<li class="${x.me ? "you" : ""} ${i < 3 ? "p" + (i + 1) : ""}">${medal(i)}<div><b>${esc(x.name)}</b><small>${i === 0 ? "💰 Hozircha g'olib" : ""}</small></div><em>${x.pts}</em></li>`).join("")}</ol>` : `<p class="muted">Hali hech kim ishni ochmadi. Birinchi bo'ling!</p>`}
       ${p && p.last ? `<div class="note">🏆 O'tgan hafta g'olibi: <b>${esc(p.last.name)}</b> — ${p.last.pts} ochko</div>` : ""}
       <p class="muted small">Ochko: aybdor 400 + usul 150 + sabab 150 + dalillar 250 gacha + kam urinish 150 gacha (maks. 1100). Teng bo'lsa — kim oldinroq ochgan. Har o'yinchida jinoyatchi boshqa bo'lishi mumkin. G'olibga bot xabar yuboradi, mukofot @isayevv_uzb orqali beriladi.</p>
+      <a class="help" href="https://t.me/isayevv_uzb" target="_blank" rel="noopener"><span>🛟</span><div><b>To'lov yoki sovrin bo'yicha muammo?</b><small>@isayevv_uzb ga yozing</small></div><em>›</em></a>
     </div>${tabs()}`;
     const b = $("#buy"); if (b) b.onclick = buyEntry;
   };
