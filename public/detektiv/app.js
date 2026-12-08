@@ -83,6 +83,8 @@ function render() {
   if (v === "home") return renderHome();
   if (v === "profile") return renderProfile();
   if (v === "rules") return renderRules();
+  if (v === "top") return renderTop();
+  if (v === "team") return renderTeam();
   if (v === "case") return renderCase();
   if (v === "verdict") return renderVerdict();
 }
@@ -91,7 +93,7 @@ function topbar(title, back = "home") {
   return `<header class="top"><button class="back" data-go="${back}">‹</button><b>${esc(title)}</b><span></span></header>`;
 }
 function tabs() {
-  const t = [["home", "ic_case", "Ishlar"], ["profile", "ic_badge", "Profil"], ["rules", "ic_notebook", "Qoidalar"]];
+  const t = [["home", "ic_case", "Ishlar"], ["top", pk("medal_1", "ic_badge"), "Reyting"], ["team", pk("team_default", "ic_db_person"), "Jamoa"], ["profile", "ic_badge", "Profil"], ["rules", "ic_notebook", "Qoidalar"]];
   return `<nav class="tabs">${t.map(([k, i, n]) => `<button class="${view.name === k ? "on" : ""}" data-go="${k}">${pic(i, "ti")}<span>${n}</span></button>`).join("")}</nav>`;
 }
 
@@ -172,9 +174,103 @@ function renderRules() {
     </ol>
     <h2>💰 Pul va vaqt</h2><p>Tahlil va so'rov natijalarini kutish shart emas — <b>⚡ Tezlashtirish</b> tugmasi bilan pulga darhol oling (har qolgan daqiqa 10 💰). Maslahat — ${HINT_PRICE} 💰. Pul ishni ochganda beriladi, har kuni kirsangiz +${DAILY_BONUS} 💰 bonus.</p>
     <h2>Ochko</h2><p>To'g'ri jinoyatchi +400, usul +150, sabab +150, har asosiy dalil +50, maslahatsiz va birinchi urinishda topshirish bonusi. Sud ishni rad etsa −100, begunohni ayblasangiz −300.</p>
+    <h2>🏆 Reyting</h2><p>Ochkolaringiz umumiy va haftalik reytingga tushadi. Haftalik reyting har dushanba yangilanadi.</p>
+    <h2>👥 Jamoa</h2><p>5 kishigacha jamoa tuzing va nom bering. Do'stlar kod, havola yoki QR kod orqali qo'shiladi. Har kim ishni o'zi ochadi — a'zolar ochkolari jamoa reytingiga qo'shiladi.</p>
     <h2>Haftalik ish</h2><p>Shu hafta kamida 3 ta kunlik ish ochgan detektivlar qatnashadi. Har o'yinchida jinoyatchi boshqa bo'lishi mumkin — javobni tarqatish foyda bermaydi.</p>
     <h2>Muhim</h2><p class="muted">Barcha ism, joy va voqealar o'ylab topilgan. Jinoyat kodeksi moddalari ta'limiy maqsadda ko'rsatiladi — rasmiy matn: <a href="https://lex.uz" target="_blank" rel="noopener">lex.uz</a>. O'yin 18+.</p>
   </div>${tabs()}`;
+}
+
+// ---------------- 🏆 Reyting va 👥 Jamoa (server: iz-detektiv-bot worker) ----------------
+const BOT = "Iz_detektiv_bot";
+const LOCAL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+const API = (LOCAL && localStorage.getItem("iz_api")) || "https://iz-detektiv-bot.sirli-davra.workers.dev";
+const initData = () => (tg && tg.initData) || (LOCAL && localStorage.getItem("iz_test_init")) || "";
+const inTg = () => !!initData();
+const pk = (a, b) => (MAP[a] ? a : b);
+async function call(path, body = {}) {
+  try {
+    const r = await fetch(API + path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...body, initData: initData() }) });
+    return await r.json();
+  } catch (e) { return { error: "net" }; }
+}
+async function sync() {
+  if (!inTg()) return;
+  const solved = Object.entries(S.solved).map(([id, s]) => ({ id, pts: s.pts, at: s.at }));
+  await call("/api/sync", { solved, pts: S.pts, arrests: S.arrests });
+}
+const qs = new URLSearchParams(location.search);
+const startParam = (tg && tg.initDataUnsafe && tg.initDataUnsafe.start_param) || "";
+let inviteCode = (qs.get("team") || (startParam.startsWith("team_") ? startParam.slice(5) : "")).toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 6);
+if (qs.get("view") === "top") view = { name: "top" };
+if (inviteCode) view = { name: "team" };
+const medal = (i) => (i < 3 ? (MAP["medal_" + (i + 1)] ? pic("medal_" + (i + 1), "md") : `<span class="mde">${["🥇", "🥈", "🥉"][i]}</span>`) : `<span class="rn">${i + 1}</span>`);
+const notTg = () => `<div class="note">📱 Reytingga tushish va jamoa tuzish uchun o'yinni Telegram'da oching: <a href="https://t.me/${BOT}" target="_blank" rel="noopener">@${BOT}</a></div>`;
+
+async function renderTop() {
+  const scope = view.scope || "all";
+  const T = [["all", "Umumiy"], ["week", "Haftalik"], ["teams", "Jamoalar"]];
+  app.innerHTML = `${topbar("Reyting")}
+  <div class="page top">
+    <div class="hero sm">${pic(pk("lb_banner", "key_main"), "full")}<div class="ov"><h2>🏆 Eng yaxshi detektivlar</h2><p>${scope === "week" ? "Shu hafta to'plangan ochkolar. Har dushanba yangilanadi." : scope === "teams" ? "Jamoa a'zolari ochkolarining yig'indisi." : "Barcha vaqt davomida to'plangan ochkolar."}</p></div></div>
+    <nav class="seg">${T.map(([k, n]) => `<button class="${k === scope ? "on" : ""}" data-scope="${k}">${n}</button>`).join("")}</nav>
+    ${inTg() ? "" : notTg()}
+    <div id="lb"><p class="muted">⏳ Yuklanmoqda…</p></div>
+  </div>${tabs()}`;
+  if (inTg()) await sync();
+  const r = await call("/api/top", { scope });
+  if (view.name !== "top" || (view.scope || "all") !== scope) return;
+  const box = $("#lb");
+  if (r.error) { box.innerHTML = `<p class="bad">Reytingni yuklab bo'lmadi. Internetni tekshiring.</p>`; return; }
+  const team = scope === "teams";
+  box.innerHTML = (r.mine && r.mine.pts > 0 ? `<div class="mine">Sizning ${team ? "jamoangiz" : "o'rningiz"}: <b>#${r.mine.rank}</b> · ${r.mine.pts} ochko</div>` : inTg() && !team ? `<div class="mine">Hali reytingda yo'qsiz — birinchi ishni oching!</div>` : "") +
+    (r.rows.length ? `<ol class="lb">${r.rows.map((x, i) => `<li class="${x.me ? "me" : ""} ${i < 3 ? "p" + (i + 1) : ""}">${medal(i)}<div><b>${esc(x.name)}</b><small>${team ? `👥 ${x.n} a'zo` : `✔ ${x.solved} ish${x.team ? ` · 👥 ${esc(x.team)}` : ""}`}</small></div><em>${x.pts}</em></li>`).join("")}</ol>`
+      : `<div class="empty">${pic(pk("lb_empty", "bg_board"), "wide")}<p>Hali hech kim yo'q. Birinchi bo'ling!</p></div>`);
+}
+
+async function renderTeam() {
+  app.innerHTML = `${topbar("Jamoa")}<div class="page team" id="tm"><p class="muted">⏳ Yuklanmoqda…</p></div>${tabs()}`;
+  const box = $("#tm");
+  if (!inTg()) { box.innerHTML = `<div class="hero sm">${pic(pk("team_banner", "P17-24"), "full")}</div><h2>👥 Jamoa bilan o'ynash</h2><p>5 kishigacha jamoa tuzing, do'stlaringizni kod, havola yoki QR orqali chaqiring. Har kim ishlarni o'zi ochadi — ochkolar jamoa reytingiga qo'shiladi.</p>${notTg()}`; return; }
+  await sync();
+  const r = await call("/api/team", { action: "get", code: inviteCode });
+  if (view.name !== "team") return;
+  if (r.error) { box.innerHTML = `<p class="bad">Ma'lumotni yuklab bo'lmadi. Internetni tekshiring.</p>`; return; }
+  teamView(r.team, r.peek);
+}
+function teamView(t, peek) {
+  const box = $("#tm"); if (!box) return;
+  if (t) {
+    inviteCode = "";
+    const link = `https://t.me/${BOT}?start=team_${t.code}`;
+    let qrImg = "";
+    try { const q = qrcode(0, "M"); q.addData(link); q.make(); qrImg = q.createDataURL(6, 2); } catch (e) {}
+    box.innerHTML = `<div class="hero sm">${pic(pk("team_banner", "P17-24"), "full")}<div class="ov"><small>JAMOA</small><h2>${esc(t.name)}</h2><p>🏆 Jamoalar orasida #${t.rank} · ${t.total} ochko</p></div></div>
+      <h3>A'zolar (${t.members.length}/${t.max})</h3>
+      <ol class="lb">${t.members.map((m, i) => `<li class="${m.me ? "me" : ""}">${medal(i)}<div><b>${esc(m.name)}${m.owner ? " 👑" : ""}</b><small>Shu hafta: ${m.week}</small></div><em>${m.pts}</em></li>`).join("")}</ol>
+      ${t.members.length < t.max ? `<div class="invite"><h3>➕ Do'stni chaqirish</h3>
+        <div class="code">Kod: <b>${t.code}</b></div>
+        ${qrImg ? `<img class="qr" src="${qrImg}" alt="QR kod">` : ""}
+        <p class="muted">Do'stingiz QR kodni telefon kamerasi bilan skanerlasin yoki havolani bossin.</p>
+        <div class="row"><button class="btn" id="share">📤 Telegram'da yuborish</button><button class="btn ghost" id="copy">📋 Havolani nusxalash</button></div></div>` : `<p class="muted">Jamoa to'lgan.</p>`}
+      <button class="btn ghost red-t" id="leave">🚪 Jamoadan chiqish</button>`;
+    const s = $("#share"); if (s) s.onclick = () => { const u = `https://t.me/share/url?url=${encodeURIComponent(link)}&text=${encodeURIComponent(`🕵️ «${t.name}» detektivlar jamoasiga qo'shil! IZ — detektiv o'yini.`)}`; tg && tg.openTelegramLink ? tg.openTelegramLink(u) : window.open(u, "_blank"); };
+    const c = $("#copy"); if (c) c.onclick = async () => { try { await navigator.clipboard.writeText(link); toast("📋 Havola nusxalandi"); } catch (e) { prompt("Havola:", link); } };
+    $("#leave").onclick = () => {
+      modal(`<h3>Jamoadan chiqasizmi?</h3><p>Ochkolaringiz o'zingizda qoladi, lekin jamoa reytingidan chiqadi.</p><div class="row"><button class="btn red" id="leave-yes">Ha, chiqaman</button><button class="btn ghost" data-close>Yo'q</button></div>`);
+      $("#leave-yes").onclick = async () => { closeModal(); const r = await call("/api/team", { action: "leave" }); if (r.error) return toast(r.error); toast("Jamoadan chiqdingiz"); teamView(null); };
+    };
+    return;
+  }
+  box.innerHTML = `<div class="hero sm">${pic(pk("team_banner", "P17-24"), "full")}<div class="ov"><h2>👥 Jamoa bilan o'ynash</h2><p>5 kishigacha. Har kim ishni o'zi ochadi — ochkolar jamoaga qo'shiladi.</p></div></div>
+    ${peek ? `<div class="paper"><h3>«${esc(peek.name)}» jamoasiga taklif</h3><p>Sizni shu jamoaga chaqirishdi.</p><button class="btn" id="join-peek">✅ Qo'shilish</button></div>` : ""}
+    <div class="paper"><h3>🆕 Yangi jamoa tuzish</h3><input id="tname" maxlength="24" placeholder="Jamoa nomi, masalan: Kechki burgutlar"><button class="btn" id="create">Jamoa tuzish</button></div>
+    <div class="paper"><h3>🔑 Kod bilan qo'shilish</h3><input id="tcode" maxlength="6" placeholder="6 belgili kod" style="text-transform:uppercase"><button class="btn ghost" id="join">Qo'shilish</button>
+    <p class="muted">QR kod bo'lsa — telefon kamerasi bilan skanerlang, bot o'zi qo'shib qo'yadi.</p></div>`;
+  const join = async (code) => { const r = await call("/api/team", { action: "join", code }); if (r.error) return toast(r.error); haptic("medium"); toast(`👥 «${esc(r.team.name)}» jamoasiga qo'shildingiz!`); teamView(r.team); };
+  const jp = $("#join-peek"); if (jp) jp.onclick = () => join(peek.code);
+  $("#join").onclick = () => { const c = $("#tcode").value.trim(); if (c.length < 6) return toast("Kod 6 belgidan iborat."); join(c); };
+  $("#create").onclick = async () => { const n = $("#tname").value.trim(); if (n.length < 2) return toast("Jamoa nomini yozing."); const r = await call("/api/team", { action: "create", name: n }); if (r.error) return toast(r.error); haptic("medium"); toast("👥 Jamoa tuzildi!"); teamView(r.team); };
 }
 
 // ---------------- Ish ekrani ----------------
@@ -370,7 +466,7 @@ function arrest() {
     const money = Math.round(pts / 8);
     S.solved[C.id] = { pts, grade, money, at: Date.now(), how: +how.value === sol.how, why: +why.value === sol.why, who };
     const before = rankOf(S.pts);
-    S.pts += pts; S.money += money; S.arrests += who.length; save();
+    S.pts += pts; S.money += money; S.arrests += who.length; save(); sync();
     go("verdict", { id: C.id, rankUp: rankOf(S.pts) > before });
   };
 }
@@ -406,6 +502,7 @@ document.addEventListener("click", (e) => {
   if (!b) return;
   const d = b.dataset;
   if (d.go) return go(d.go);
+  if (d.scope) { view.scope = d.scope; haptic(); return renderTop(); }
   if (d.case) return go("case", { id: d.case, tab: "brief" });
   if (d.verdict) return go("verdict", { id: d.verdict });
   if (d.tab) { view.tab = d.tab; view.scene = null; view.sus = null; haptic(); return renderCase(); }
