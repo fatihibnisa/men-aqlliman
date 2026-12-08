@@ -1,7 +1,7 @@
 // =====================================================
 //  IZ — detektiv o'yini (Mini App + sayt)
 // =====================================================
-import { CASES, COST, LAB_TYPES, RANKS, PLACES, POS } from "./cases.js?v=3";
+import { CASES, LAB_TYPES, RANKS, PLACES, POS } from "./cases.js?v=3";
 
 const tg = window.Telegram && window.Telegram.WebApp;
 try { tg && tg.ready(); tg && tg.expand(); tg && tg.setHeaderColor && tg.setHeaderColor("#0b0f17"); } catch (e) {}
@@ -11,18 +11,25 @@ const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<
 const MAP = window.IMGMAP || {};
 const img = (k) => (MAP[k] ? `img/${MAP[k]}` : "");
 const pic = (k, cls = "") => (img(k) ? `<img class="${cls}" src="${img(k)}" alt="" loading="lazy" decoding="async">` : `<div class="${cls} noimg"></div>`);
+const evImg = (e) => (MAP[`EV-${C.id}-${e}`] ? `EV-${C.id}-${e}` : C.evidence[e].img);
 const haptic = (t = "light") => { try { tg && tg.HapticFeedback && tg.HapticFeedback.impactOccurred(t); } catch (e) {} };
 const clone = (o) => JSON.parse(JSON.stringify(o));
 
 // ---------------- Saqlash ----------------
 const KEY = "iz_v1";
-const S = Object.assign({ pts: 0, solved: {}, arrests: 0, wrong: 0, playMs: 0, prog: {}, variant: {}, adult: false, days: [], badges: [] }, JSON.parse(localStorage.getItem(KEY) || "{}"));
+// 💰 Pul va real vaqt: tahlil va so'rovlar haqiqiy daqiqalarda tayyor bo'ladi, pul bilan tezlashtiriladi.
+const DAILY_BONUS = 50, HINT_PRICE = 20;
+const LAB_MIN = { print: 3, dna: 10, chem: 5, hand: 6, phone: 8, bal: 6, tox: 8, lum: 3 };
+const DB_MIN = { cctv: 2, billing: 2, bank: 3, search: 5 };
+const fastPrice = (until) => Math.max(10, Math.ceil((until - Date.now()) / 60000) * 10);
+const fmt = (ms) => { const s = Math.max(0, Math.ceil(ms / 1000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; };
+const S = Object.assign({ pts: 0, money: 300, solved: {}, arrests: 0, wrong: 0, playMs: 0, prog: {}, variant: {}, adult: false, days: [], badges: [] }, JSON.parse(localStorage.getItem(KEY) || "{}"));
 const save = () => localStorage.setItem(KEY, JSON.stringify(S));
 const tgUser = tg && tg.initDataUnsafe && tg.initDataUnsafe.user;
 S.name = S.name || (tgUser ? tgUser.first_name : "Detektiv");
 let tick = Date.now();
 setInterval(() => { S.playMs += Date.now() - tick; tick = Date.now(); save(); }, 10000);
-(() => { const d = new Date().toISOString().slice(0, 10); if (!S.days.includes(d)) { S.days.push(d); save(); } })();
+(() => { const d = new Date().toISOString().slice(0, 10); if (!S.days.includes(d)) { if (S.days.length) { S.money += DAILY_BONUS; setTimeout(() => toast(`🎁 Kunlik bonus: +${DAILY_BONUS} 💰`), 1200); } S.days.push(d); save(); } })();
 
 const rankOf = (p) => { let i = 0; RANKS.forEach((r, k) => { if (p >= r.pts) i = k; }); return i; };
 const streak = () => { let n = 0; const set = new Set(S.days); const d = new Date(); for (;;) { const k = d.toISOString().slice(0, 10); if (!set.has(k)) break; n++; d.setDate(d.getDate() - 1); } return n; };
@@ -44,7 +51,9 @@ function getCase(id) {
   return c;
 }
 function prog(id) {
-  return (S.prog[id] ||= { used: 0, found: [], labs: {}, talk: {}, db: [], visited: [], marks: {}, attempts: 0, start: Date.now(), hints: [] });
+  const p = (S.prog[id] ||= { found: [], labs: {}, talk: {}, db: [], visited: [], marks: {}, attempts: 0, start: Date.now(), hints: [] });
+  p.dbq ||= {};
+  return p;
 }
 
 // ---------------- Router ----------------
@@ -113,7 +122,7 @@ function renderHome() {
   <div class="home">
     <div class="hero">${pic("key_main", "full")}<div class="ov"><h1 class="logo">IZ</h1><p>Har bir jinoyat iz qoldiradi.</p></div></div>
     <div class="me">${pic("rank_" + Math.min(r, 9), "rk")}<div><b>${esc(S.name)}</b><small>${RANKS[r].name}</small>
-      <div class="bar"><i style="width:${pct}%"></i></div><small>${S.pts} ochko${next ? ` · ${next.name}gacha ${next.pts - S.pts}` : ""}</small></div></div>
+      <div class="bar"><i style="width:${pct}%"></i></div><small>${S.pts} ochko${next ? ` · ${next.name}gacha ${next.pts - S.pts}` : ""}</small></div><div class="money">💰 ${S.money}</div></div>
     ${weekly ? `<h2>🔥 Haftalik katta ish</h2><p class="muted">Mukofotli bellashuv. Faqat yo'llanmasi borlar: shu hafta kamida 3 ta kunlik ish ochgan detektivlar.</p>${card(weekly)}` : ""}
     <h2>📅 Kunlik ishlar</h2><p class="muted">Unvon va reyting uchun.</p>
     <div class="cases">${daily.map(card).join("")}</div>
@@ -128,7 +137,7 @@ function renderProfile() {
   const grades = sol.reduce((a, s) => ((a[s.grade] = (a[s.grade] || 0) + 1), a), {});
   app.innerHTML = `${topbar("Profil")}
   <div class="page">
-    <div class="me big">${pic("rank_" + Math.min(r, 9), "rk")}<div><b>${esc(S.name)}</b><small>${RANKS[r].name}</small><small>⭐ ${S.pts} ochko</small></div></div>
+    <div class="me big">${pic("rank_" + Math.min(r, 9), "rk")}<div><b>${esc(S.name)}</b><small>${RANKS[r].name}</small><small>⭐ ${S.pts} ochko · 💰 ${S.money} tanga</small></div></div>
     <div class="stats">
       <div><b>${h} soat ${m} daq</b><small>O'yindagi vaqt</small></div>
       <div><b>${sol.length}</b><small>Ochilgan jinoyatlar</small></div>
@@ -155,14 +164,14 @@ function renderRules() {
     <ol>
       <li><b>Brifing</b> — ish bilan tanishing.</li>
       <li><b>Joylar</b> — voqea joyiga boring va rasmdan dalillarni o'zingiz toping (rasmni bosing).</li>
-      <li><b>Laboratoriya</b> — dalilni tahlilga yuboring, natija biroz vaqtdan keyin keladi.</li>
-      <li><b>Kompyuter</b> — shaxslar, kameralar, telefon billingi, bank va tintuv.</li>
+      <li><b>Laboratoriya</b> — dalilni tahlilga yuboring. Natija <b>haqiqiy vaqtda</b> keladi (3–10 daqiqa).</li>
+      <li><b>Kompyuter</b> — shaxslar, kameralar, telefon billingi, bank va tintuv. So'rov javobi ham bir necha daqiqada keladi.</li>
       <li><b>So'roq</b> — savol bering. Yolg'on gapirsa, <b>dalil ko'rsating</b>. 3 marta noto'g'ri dalil — advokat chaqiradi.</li>
       <li><b>Doska</b> — topilgan hamma narsa bir joyda.</li>
-      <li><b>Hibs</b> — kim, qanday, nega + asosiy dalillar. Prokuror dalil yetarli bo'lsagina ruxsat beradi. 3 ta urinish.</li>
+      <li><b>Sud</b> — kim, qanday, nega va asosiy dalillarni tayyorlab, ishni sudyaga topshiring. Sudya tekshiradi va moddani o'zi belgilaydi. Xato bo'lsa — ish qaytariladi. <b>3 ta imkoniyat.</b></li>
     </ol>
-    <h2>Tergov vaqti</h2><p>Har harakat vaqt oladi: joyga borish ${COST.scene} soat, tahlil ${COST.lab}, baza ${COST.db}, so'roq ${COST.talk}. Vaqt tugasa ish to'xtatiladi.</p>
-    <h2>Ochko</h2><p>To'g'ri jinoyatchi +400, usul +150, sabab +150, har asosiy dalil +50, modda +100, tezlik va tejamkorlik bonusi. Begunohni hibsga olish −300.</p>
+    <h2>💰 Pul va vaqt</h2><p>Tahlil va so'rov natijalarini kutish shart emas — <b>⚡ Tezlashtirish</b> tugmasi bilan pulga darhol oling (har qolgan daqiqa 10 💰). Maslahat — ${HINT_PRICE} 💰. Pul ishni ochganda beriladi, har kuni kirsangiz +${DAILY_BONUS} 💰 bonus.</p>
+    <h2>Ochko</h2><p>To'g'ri jinoyatchi +400, usul +150, sabab +150, har asosiy dalil +50, maslahatsiz va birinchi urinishda topshirish bonusi. Sud ishni rad etsa −100, begunohni ayblasangiz −300.</p>
     <h2>Haftalik ish</h2><p>Shu hafta kamida 3 ta kunlik ish ochgan detektivlar qatnashadi. Har o'yinchida jinoyatchi boshqa bo'lishi mumkin — javobni tarqatish foyda bermaydi.</p>
     <h2>Muhim</h2><p class="muted">Barcha ism, joy va voqealar o'ylab topilgan. Jinoyat kodeksi moddalari ta'limiy maqsadda ko'rsatiladi — rasmiy matn: <a href="https://lex.uz" target="_blank" rel="noopener">lex.uz</a>. O'yin 18+.</p>
   </div>${tabs()}`;
@@ -170,17 +179,21 @@ function renderRules() {
 
 // ---------------- Ish ekrani ----------------
 let C = null, P = null;
-const TABS = [["brief", "Brifing"], ["scene", "Joylar"], ["lab", "Lab"], ["pc", "Kompyuter"], ["talk", "So'roq"], ["board", "Doska"], ["arrest", "Hibs"]];
-const hoursLeft = () => Math.max(0, C.hours - P.used);
-function spend(h) {
-  if (hoursLeft() < h) { toast("⏳ Tergov vaqti yetmaydi!"); return false; }
-  P.used = Math.round((P.used + h) * 10) / 10; save();
-  const ck = $(".clock b"), bar = $(".clock .bar i");
-  if (ck) ck.textContent = hoursLeft();
-  if (bar) bar.style.width = (hoursLeft() / C.hours) * 100 + "%";
-  if (hoursLeft() <= 0) { P.failed = true; save(); toast("⏳ Vaqt tugadi. Ish to'xtatildi."); setTimeout(() => go("home"), 1500); return false; }
+const TABS = [["brief", "Brifing"], ["scene", "Joylar"], ["lab", "Lab"], ["pc", "Kompyuter"], ["talk", "So'roq"], ["board", "Doska"], ["arrest", "⚖️ Sud"]];
+function pay(n) {
+  if (S.money < n) { toast(`💰 Pul yetmaydi (kerak: ${n}, bor: ${S.money}). Ish ochib pul ishlang.`); return false; }
+  S.money -= n; save();
+  const m = $("#money"); if (m) m.textContent = S.money;
   return true;
 }
+// Tayyor bo'lgan so'rov natijalarini qabul qilish
+function collect() {
+  let n = 0;
+  for (const k in P.dbq) if (Date.now() >= P.dbq[k].until) { const e = P.dbq[k].ev; delete P.dbq[k]; if (!P.db.includes(k)) P.db.push(k); if (e) addEv(e); n++; }
+  if (n) save();
+  return n;
+}
+const pending = () => Object.keys(P.labs).filter((e) => !labDone(e)).length + Object.keys(P.dbq).length;
 const found = (e) => P.found.includes(e);
 function addEv(e) { if (!found(e)) { P.found.push(e); save(); toast(`🔎 Yangi dalil: <b>${esc(C.evidence[e].name)}</b>`); haptic("medium"); } }
 const labDone = (e) => P.labs[e] && Date.now() >= P.labs[e];
@@ -188,11 +201,11 @@ const weekDay = () => Math.floor((Date.now() - P.start) / 86400000) + 1;
 const evOpen = (e) => !C.evidence[e].day || weekDay() >= C.evidence[e].day;
 
 function renderCase() {
-  C = getCase(view.id); P = prog(C.id);
+  C = getCase(view.id); P = prog(C.id); collect();
   const tab = view.tab || "brief";
-  const pct = Math.round((hoursLeft() / C.hours) * 100);
+  const pn = pending();
   app.innerHTML = `${topbar(C.title)}
-  <div class="clock"><span>⏳ Tergov vaqti: <b>${hoursLeft()}</b> / ${C.hours} soat</span><div class="bar"><i style="width:${pct}%"></i></div></div>
+  <div class="clock"><span>💰 <b id="money">${S.money}</b> tanga</span>${pn ? `<span class="pn">⏳ Kutilmoqda: ${pn}</span>` : ""}<span>⚖️ Imkoniyat: ${3 - P.attempts}/3</span></div>
   <nav class="ctabs">${TABS.map(([k, n]) => `<button class="${k === tab ? "on" : ""}" data-tab="${k}">${n}</button>`).join("")}</nav>
   <div class="page" id="cbody"></div>`;
   ({ brief, scene: scenes, lab, pc, talk, board, arrest })[tab]();
@@ -213,16 +226,16 @@ function spot(sceneId, e) { const p = (POS[C.id + ":" + sceneId] || {})[e]; if (
 function scenes() {
   const sid = view.scene;
   if (!sid) {
-    $("#cbody").innerHTML = `<h2>Joylar</h2><div class="places">${C.scenes.map((s) => `<button class="place" data-scene="${s.id}">${pic(s.img, "th")}<span><b>${esc(s.name)}</b><small>${P.visited.includes(s.id) ? `${s.ev.filter(found).length}/${s.ev.length} dalil topildi` : `Borish: ${COST.scene} soat`}</small></span></button>`).join("")}</div>`;
+    $("#cbody").innerHTML = `<h2>Joylar</h2><div class="places">${C.scenes.map((s) => `<button class="place" data-scene="${s.id}">${pic(s.img, "th")}<span><b>${esc(s.name)}</b><small>${P.visited.includes(s.id) ? `${s.ev.filter(found).length}/${s.ev.length} dalil topildi` : `Tekshirilmagan`}</small></span></button>`).join("")}</div>`;
     return;
   }
   const s = C.scenes.find((x) => x.id === sid);
-  if (!P.visited.includes(sid)) { if (!spend(COST.scene)) return; P.visited.push(sid); save(); }
+  if (!P.visited.includes(sid)) { P.visited.push(sid); save(); }
   const left = s.ev.filter((e) => !found(e)).length;
   $("#cbody").innerHTML = `<button class="link" data-scene="">‹ Joylar</button><h2>${esc(s.name)}</h2>
     <p class="muted">Rasmni barmoq bilan bosib, dalil qidiring. Qolgan: <b>${left}</b></p>
     <div class="scene" id="scene">${pic(s.img, "sc")}${s.ev.map((e) => { const p = spot(sid, e); return `<i class="mark ${found(e) ? "f" : ""} ${P.hints.includes(sid + e) ? "h" : ""}" style="left:${p.x}%;top:${p.y}%" data-e="${e}"></i>`; }).join("")}<div class="lens" id="lens"></div></div>
-    <div class="row"><button class="btn ghost" id="hint">💡 Maslahat (0.5 soat)</button></div>
+    <div class="row"><button class="btn ghost" id="hint">💡 Maslahat (${HINT_PRICE} 💰)</button></div>
     <div class="evs">${s.ev.filter(found).map(evCard).join("")}</div>`;
   const sc = $("#scene");
   sc.addEventListener("pointerdown", (ev) => {
@@ -232,24 +245,27 @@ function scenes() {
     s.ev.forEach((e) => { if (found(e)) return; const p = spot(sid, e); const d = Math.hypot((p.x - x) * r.width / 100, (p.y - y) * r.height / 100); if (d < bd) { bd = d; best = e; } });
     if (best && bd < Math.max(34, r.width * 0.09)) { addEv(best); scenes(); }
   });
-  $("#hint").onclick = () => { const e = s.ev.find((x) => !found(x) && !P.hints.includes(sid + x)); if (!e) return toast("Bu yerda boshqa dalil yo'q."); if (!spend(0.5)) return; P.hints.push(sid + e); save(); scenes(); };
+  $("#hint").onclick = () => { const e = s.ev.find((x) => !found(x) && !P.hints.includes(sid + x)); if (!e) return toast("Bu yerda boshqa dalil yo'q."); if (!pay(HINT_PRICE)) return; P.hints.push(sid + e); save(); scenes(); };
 }
 function evCard(e) {
   const d = C.evidence[e];
   const lr = d.lab && labDone(e) ? `<div class="labres">🧪 ${esc(d.lab.r)}</div>` : "";
-  return `<div class="ev">${pic(d.img, "evi")}<div><b>${esc(d.name)}</b><p>${esc(d.text)}</p>${lr}</div></div>`;
+  return `<div class="ev">${pic(evImg(e), "evi")}<div><b>${esc(d.name)}</b><p>${esc(d.text)}</p>${lr}</div></div>`;
 }
 
 // --- Laboratoriya
 function lab() {
   const list = P.found.filter((e) => C.evidence[e].lab);
   const slots = Object.keys(P.labs).filter((e) => !labDone(e)).length;
-  $("#cbody").innerHTML = `<h2>🧪 Laboratoriya</h2><p class="muted">Bir vaqtda 2 ta tahlil. Natija real vaqtda keladi.</p>
+  $("#cbody").innerHTML = `<h2>🧪 Laboratoriya</h2><p class="muted">Bir vaqtda 2 ta tahlil. Natija haqiqiy vaqtda keladi — kutish yoki ⚡ pulga tezlashtirish mumkin.</p>
     ${list.length ? list.map((e) => { const d = C.evidence[e], t = LAB_TYPES[d.lab.t];
-      const st = !P.labs[e] ? `<button class="btn sm" data-lab="${e}" ${slots >= 2 ? "disabled" : ""}>Yuborish (${COST.lab} soat)</button>` : labDone(e) ? `<div class="labres">✔ ${esc(d.lab.r)}</div>` : `<div class="wait" data-until="${P.labs[e]}">⏳ …</div>`;
-      return `<div class="ev">${pic(t.icon, "evi")}<div><b>${esc(d.name)}</b><small>${t.name}</small>${st}</div></div>`; }).join("") : `<p class="muted">Tahlil qilinadigan dalil hali yo'q. Avval voqea joyini tekshiring.</p>`}`;
-  const upd = () => { let again = false; document.querySelectorAll(".wait").forEach((w) => { const s = Math.ceil((+w.dataset.until - Date.now()) / 1000); if (s <= 0) { lab(); } else { w.textContent = `⏳ Natija ${s} soniyadan keyin`; again = true; } }); if (again && view.tab === "lab") setTimeout(upd, 1000); };
-  upd();
+      const st = !P.labs[e] ? `<button class="btn sm" data-lab="${e}" ${slots >= 2 ? "disabled" : ""}>Yuborish · ⏱ ${LAB_MIN[d.lab.t] || 5} daq</button>` : labDone(e) ? `<div class="labres">✔ ${esc(d.lab.r)}</div>` : waitBox("lab:" + e, P.labs[e]);
+      const im = labDone(e) && MAP["LAB-" + d.lab.t] ? "LAB-" + d.lab.t : evImg(e);
+      return `<div class="ev">${pic(im, "evi")}<div><b>${esc(d.name)}</b><small>${pic(t.icon, "tico")} ${t.name}</small>${st}</div></div>`; }).join("") : `<p class="muted">Tahlil qilinadigan dalil hali yo'q. Avval voqea joyini tekshiring.</p>`}`;
+}
+
+function waitBox(key, until) {
+  return `<div class="wait"><span data-until="${until}">⏳ ${fmt(until - Date.now())}</span><button class="btn sm gold" data-fast="${key}">⚡ Hozir olish · ${fastPrice(until)} 💰</button></div>`;
 }
 
 // --- Kompyuter
@@ -257,11 +273,11 @@ function pc() {
   const t = view.db || "person";
   const T = [["person", "ic_db_person", "Shaxslar"], ["cctv", "ic_db_cctv", "Kameralar"], ["billing", "ic_db_billing", "Billing"], ["bank", "ic_db_bank", "Bank"], ["search", "ic_warrant", "Tintuv"]];
   let body = "";
-  if (t === "person") body = C.suspects.map((s) => { const k = "person:" + s.id, open = P.db.includes(k); return `<div class="ev">${pic(s.img, "face sm")}<div><b>${esc(s.name)}</b><small>${esc(s.role)}</small>${open ? `<p>${esc((C.db.person || {})[s.id] || "Ma'lumot yo'q.")}</p>` : `<button class="btn sm" data-q="${k}">So'rov (${COST.db} soat)</button>`}</div></div>`; }).join("");
+  if (t === "person") body = C.suspects.map((s) => { const k = "person:" + s.id, open = P.db.includes(k); return `<div class="ev">${pic(s.img, "face sm")}<div><b>${esc(s.name)}</b><small>${esc(s.role)}</small>${open ? `<p>${esc((C.db.person || {})[s.id] || "Ma'lumot yo'q.")}</p>` : `<button class="btn sm" data-q="${k}">Ma'lumot olish</button>`}</div></div>`; }).join("");
   else body = (C.db[t] || []).map((r, i) => {
-    const k = t + ":" + i, e = r.ev, open = P.db.includes(k), need = (r.need || []).filter((x) => !found(x)), d = C.evidence[e];
+    const k = t + ":" + i, e = r.ev, open = P.db.includes(k), q = P.dbq[k], need = (r.need || []).filter((x) => !found(x)), d = C.evidence[e];
     const lock = !evOpen(e) ? `<small class="bad">📅 ${d.day}-kuni ochiladi</small>` : need.length ? `<small class="bad">🔒 Asos yetarli emas — avval: ${need.map((x) => C.evidence[x].name).join(", ")}</small>` : "";
-    return `<div class="ev">${pic(open ? d.img : T.find((x) => x[0] === t)[1], "evi")}<div><b>${esc(r.q)}</b>${open ? `<p>${esc(d.text)}</p>` : lock || `<button class="btn sm" data-q="${k}" data-ev="${e}">So'rov (${COST.db} soat)</button>`}</div></div>`;
+    return `<div class="ev">${pic(open ? evImg(e) : T.find((x) => x[0] === t)[1], "evi")}<div><b>${esc(r.q)}</b>${open ? `<p>${esc(d.text)}</p>` : q ? waitBox("db:" + k, q.until) : lock || `<button class="btn sm" data-q="${k}" data-ev="${e}">So'rov yuborish · ⏱ ${DB_MIN[t] || 2} daq</button>`}</div></div>`;
   }).join("") || `<p class="muted">Bu bazada bu ish bo'yicha ma'lumot yo'q.</p>`;
   $("#cbody").innerHTML = `<div class="terminal"><div class="tbar">MTB · ichki tizim</div><nav class="dbt">${T.map(([k, i, n]) => `<button class="${k === t ? "on" : ""}" data-db="${k}">${pic(i, "ti")}${n}</button>`).join("")}</nav>${body}</div>`;
 }
@@ -281,18 +297,18 @@ function talk() {
     <div class="log">${t.lines.map((l) => `<p class="${l[0]}">${esc(l[1])}</p>`).join("")}</div>
     ${t.lawyer ? `<p class="bad">⚖ ${esc(s.name)} advokat talab qildi. So'roq tugadi.</p>` : `<div class="qs">${s.q.map((q, i) => {
       const asked = t.asked.includes(i), done = t.asked.includes("c" + i);
-      return `<div><button class="btn sm ${asked ? "ghost" : ""}" data-ask="${i}">${esc(q.q)}${asked ? "" : ` (${COST.talk} soat)`}</button>${asked && q.contra && !done ? `<button class="btn sm red" data-show="${i}">📂 Dalil ko'rsatish</button>` : ""}</div>`; }).join("")}</div>`}`;
+      return `<div><button class="btn sm ${asked ? "ghost" : ""}" data-ask="${i}">${esc(q.q)}</button>${asked && q.contra && !done ? `<button class="btn sm red" data-show="${i}">📂 Dalil ko'rsatish</button>` : ""}</div>`; }).join("")}</div>`}`;
   const L = $(".log"); L.scrollTop = L.scrollHeight;
 }
 function ask(i) {
   const s = C.suspects.find((x) => x.id === view.sus), t = P.talk[s.id], q = s.q[i];
-  if (!t.asked.includes(i)) { if (!spend(COST.talk)) return; t.asked.push(i); t.lines.push(["me", q.q], ["him", q.a]); save(); }
+  if (!t.asked.includes(i)) { t.asked.push(i); t.lines.push(["me", q.q], ["him", q.a]); save(); }
   talk();
 }
 function showEv(i) {
   const s = C.suspects.find((x) => x.id === view.sus), q = s.q[i];
   const list = P.found.filter((e) => !C.evidence[e].lab || labDone(e) || true);
-  modal(`<h3>Qaysi dalilni ko'rsatasiz?</h3><p class="muted">Kerakli dalillarning hammasini belgilang.</p><div class="pick">${list.map((e) => `<label>${pic(C.evidence[e].img, "evi")}<input type="checkbox" value="${e}"><span>${esc(C.evidence[e].name)}</span></label>`).join("") || "<p>Dalil yo'q.</p>"}</div>
+  modal(`<h3>Qaysi dalilni ko'rsatasiz?</h3><p class="muted">Kerakli dalillarning hammasini belgilang.</p><div class="pick">${list.map((e) => `<label>${pic(evImg(e), "evi")}<input type="checkbox" value="${e}"><span>${esc(C.evidence[e].name)}</span></label>`).join("") || "<p>Dalil yo'q.</p>"}</div>
     <div class="row"><button class="btn" id="do-show">Ko'rsatish</button><button class="btn ghost" data-close>Bekor</button></div>`);
   $("#do-show").onclick = () => {
     const sel = [...document.querySelectorAll(".pick input:checked")].map((x) => x.value);
@@ -313,48 +329,48 @@ function board() {
     <h2>📌 Tergov doskasi</h2>
     <div class="pins">${C.suspects.map((s) => { const m = P.marks[s.id] || ""; return `<div class="pin sus ${m}" data-mark="${s.id}">${pic(s.img, "face")}<b>${esc(s.name)}</b><small>${m === "red" ? "🔴 Shubhali" : m === "green" ? "🟢 Toza" : "Belgilash uchun bosing"}</small></div>`; }).join("")}</div>
     <h3>Dalillar (${P.found.length})</h3>
-    <div class="pins">${P.found.map((e) => `<div class="pin">${pic(C.evidence[e].img, "evi")}<b>${esc(C.evidence[e].name)}</b><small>${esc(C.evidence[e].text)}${C.evidence[e].lab && labDone(e) ? " · 🧪 " + esc(C.evidence[e].lab.r) : ""}</small></div>`).join("") || "<p class='muted'>Hali dalil yo'q.</p>"}</div></div>`;
+    <div class="pins">${P.found.map((e) => `<div class="pin">${pic(evImg(e), "evi")}<b>${esc(C.evidence[e].name)}</b><small>${esc(C.evidence[e].text)}${C.evidence[e].lab && labDone(e) ? " · 🧪 " + esc(C.evidence[e].lab.r) : ""}</small></div>`).join("") || "<p class='muted'>Hali dalil yo'q.</p>"}</div></div>`;
 }
 
-// --- Hibs va hisobot
+// --- Sud: o'yinchi ishni tayyorlab topshiradi, sudya tekshiradi va moddani o'zi belgilaydi
+const judgeFace = () => (MAP.judge_reject ? "judge_reject" : "char_judge");
 function arrest() {
   const sol = C.solution;
   $("#cbody").innerHTML = `<div class="paper">
-    <h2>🚔 Hibsga olish va hisobot</h2><p class="muted">Urinishlar: ${3 - P.attempts}/3. Prokuror kamida 3 ta asosiy dalil talab qiladi.</p>
-    <h3>1. KIM?</h3><div class="pick">${C.suspects.map((s) => `<label>${pic(s.img, "face sm")}<input type="checkbox" name="who" value="${s.id}"><span>${esc(s.name)}</span></label>`).join("")}</div>
-    <h3>2. QANDAY?</h3>${sol.hows.map((h, i) => `<label class="opt"><input type="radio" name="how" value="${i}"> ${esc(h)}</label>`).join("")}
-    <h3>3. NEGA?</h3>${sol.whys.map((h, i) => `<label class="opt"><input type="radio" name="why" value="${i}"> ${esc(h)}</label>`).join("")}
-    <h3>4. ASOSIY DALILLAR (3–5)</h3><div class="pick">${P.found.map((e) => `<label>${pic(C.evidence[e].img, "evi")}<input type="checkbox" name="ev" value="${e}"><span>${esc(C.evidence[e].name)}</span></label>`).join("") || "<p class='muted'>Dalil yo'q.</p>"}</div>
-    <h3>5. MODDA (ixtiyoriy, +100)</h3><select id="art"><option value="">— tanlang —</option>${["97", "164", "166", "167", "168", "169", "210", "278"].map((a) => `<option>${a}</option>`).join("")}</select>
-    <button class="btn red" id="do-arrest">Prokurordan ruxsat so'rash (${COST.arrest} soat)</button></div>`;
+    <h2>⚖️ Ishni sudga topshirish</h2><p class="muted">Ayblovni tayyorlang va sudyaga topshiring. Qaysi moddani qo'llashni sud o'zi hal qiladi. Imkoniyatlar: <b>${3 - P.attempts}/3</b>.</p>
+    <h3>1. KIM AYBDOR?</h3><div class="pick">${C.suspects.map((s) => `<label>${pic(s.img, "face sm")}<input type="checkbox" name="who" value="${s.id}"><span>${esc(s.name)}</span></label>`).join("")}</div>
+    <h3>2. QANDAY QILGAN?</h3>${sol.hows.map((h, i) => `<label class="opt"><input type="radio" name="how" value="${i}"> ${esc(h)}</label>`).join("")}
+    <h3>3. NEGA QILGAN?</h3>${sol.whys.map((h, i) => `<label class="opt"><input type="radio" name="why" value="${i}"> ${esc(h)}</label>`).join("")}
+    <h3>4. SUDGA DALILLAR (3–5)</h3><div class="pick">${P.found.map((e) => `<label>${pic(evImg(e), "evi")}<input type="checkbox" name="ev" value="${e}"><span>${esc(C.evidence[e].name)}</span></label>`).join("") || "<p class='muted'>Dalil yo'q.</p>"}</div>
+    <button class="btn red" id="do-arrest">⚖️ Sudyaga topshirish</button></div>`;
   $("#do-arrest").onclick = () => {
     const who = [...document.querySelectorAll("[name=who]:checked")].map((x) => x.value);
     const how = document.querySelector("[name=how]:checked"), why = document.querySelector("[name=why]:checked");
     const ev = [...document.querySelectorAll("[name=ev]:checked")].map((x) => x.value);
     if (!who.length || !how || !why) return toast("Kim, qanday va nega — hammasini belgilang.");
-    if (ev.length < 3 || ev.length > 5) return toast("3 tadan 5 tagacha dalil tanlang.");
-    if (!spend(COST.arrest)) return;
+    if (ev.length < 3 || ev.length > 5) return toast("Sudga 3 tadan 5 tagacha dalil tanlang.");
     const good = ev.filter((e) => sol.keys.includes(e));
-    if (good.length < 2) { modal(`${pic("char_prosecutor", "face xl")}<h3>Prokuror: «Asos yetarli emas.»</h3><p>Bu dalillar bilan sud sizni qo'llab-quvvatlamaydi. Yana tekshiring.</p><button class="btn" data-close>Tushunarli</button>`); return; }
     const right = who.length === sol.who.length && who.every((w) => sol.who.includes(w));
-    if (!right) {
-      P.attempts++; S.wrong++; S.pts = Math.max(0, S.pts - 300);
-      if (P.attempts >= 3) P.failed = true; save();
-      modal(`${pic("arr_handcuff", "wide")}<h3>❌ Xato hibs!</h3><p>Hibsga olingan odam(lar)ning alibisi tasdiqlandi. Begunoh odamni hibsga oldingiz: −300 ochko.</p><p>${P.attempts >= 3 ? "Urinishlar tugadi. Ish to'xtatildi." : `Qolgan urinishlar: ${3 - P.attempts}`}</p><button class="btn" data-close>Yopish</button>`);
-      if (P.failed) setTimeout(() => go("home"), 300);
-      return;
-    }
+    const reject = (title, why, fine) => {
+      P.attempts++; S.pts = Math.max(0, S.pts - fine); if (P.attempts >= 3) P.failed = true; save();
+      modal(`${pic(judgeFace(), "face xl")}<div class="stamp red">ISH QAYTARILDI</div><h3>Sudya: «${title}»</h3><p>${why}</p><p class="bad">−${fine} ochko</p>
+        <p>${P.attempts >= 3 ? "<b>Imkoniyatlar tugadi.</b> Ish yopildi, aybdor jazosiz qoldi." : `Qolgan imkoniyatlar: <b>${3 - P.attempts}</b>. Tergovni davom ettiring.`}</p><button class="btn" data-close>Tushunarli</button>`);
+      haptic("heavy");
+      if (P.failed) setTimeout(() => go("home"), 300); else renderCase();
+    };
+    if (!right) { S.wrong++; return reject("Ayb isbotlanmadi.", "Ko'rsatilgan shaxsning alibisi tasdiqlandi. Siz begunoh odamni aybladingiz. Haqiqiy aybdor hali ozodlikda.", 300); }
+    if (good.length < 2) return reject("Dalillar yetarli emas.", "Taqdim etilgan dalillar ayblovni isbotlamaydi. Ayblanuvchini jinoyat bilan bog'laydigan dalillarni keltiring.", 100);
     // Ochko
     const mult = [1, 1, 1.5, 2, 3, 4][C.stars];
-    let pts = 400 + (+how.value === sol.how ? 150 : 0) + (+why.value === sol.why ? 150 : 0) + Math.min(250, good.length * 50) + ($("#art").value === sol.article ? 100 : 0);
-    pts += Math.round(200 * (hoursLeft() / C.hours)) + Math.round(150 * Math.max(0, 1 - P.attempts / 3));
-    pts -= P.attempts * 100;
+    let pts = 400 + (+how.value === sol.how ? 150 : 0) + (+why.value === sol.why ? 150 : 0) + Math.min(250, good.length * 50);
+    pts += Math.max(0, 200 - P.hints.length * 40) + Math.round(150 * Math.max(0, 1 - P.attempts / 3));
     pts = Math.round(Math.max(100, pts) * mult);
-    const max = (400 + 150 + 150 + 250 + 100 + 200 + 150) * mult;
+    const max = (400 + 150 + 150 + 250 + 200 + 150) * mult;
     const r = pts / max, grade = r > 0.85 ? "S" : r > 0.7 ? "A" : r > 0.55 ? "B" : r > 0.4 ? "C" : "D";
-    S.solved[C.id] = { pts, grade, at: Date.now(), how: +how.value === sol.how, why: +why.value === sol.why, art: $("#art").value === sol.article, who };
+    const money = Math.round(pts / 8);
+    S.solved[C.id] = { pts, grade, money, at: Date.now(), how: +how.value === sol.how, why: +why.value === sol.why, who };
     const before = rankOf(S.pts);
-    S.pts += pts; S.arrests += who.length; save();
+    S.pts += pts; S.money += money; S.arrests += who.length; save();
     go("verdict", { id: C.id, rankUp: rankOf(S.pts) > before });
   };
 }
@@ -365,13 +381,13 @@ function renderVerdict() {
   const names = (sv.who || c.solution.who).map((w) => c.suspects.find((s) => s.id === w).name).join(", ");
   app.innerHTML = `${topbar("Sud qarori", "home")}
   <div class="page verdict">
-    <div class="scene-arr">${pic("arr_door", "wide")}<p>Tezkor guruh eshikni taqillatdi… <b>${esc(names)}</b> hibsga olindi.</p></div>
-    <div class="score"><div class="grade g${sv.grade}">${sv.grade}</div><div><b>+${sv.pts} ochko</b><small>Usul ${sv.how ? "✔" : "✖"} · Sabab ${sv.why ? "✔" : "✖"} · Modda ${sv.art ? "✔" : "✖"}</small></div></div>
+    <div class="scene-arr">${pic("arr_door", "wide")}<p>Sud ayblovni qabul qildi. Tezkor guruh eshikni taqillatdi… <b>${esc(names)}</b> hibsga olindi.</p></div>
+    <div class="score"><div class="grade g${sv.grade}">${sv.grade}</div><div><b>+${sv.pts} ochko</b><small>Usul ${sv.how ? "✔" : "✖"} · Sabab ${sv.why ? "✔" : "✖"}${sv.money ? ` · +${sv.money} 💰` : ""}</small></div></div>
     ${view.rankUp ? `<div class="rankup">${pic("ban_rankup", "wide")}<h3>🎖 Yangi unvon: ${RANKS[rankOf(S.pts)].name}!</h3></div>` : ""}
-    <div class="paper court">${pic("court_verdict", "wide")}
+    <div class="paper court">${pic(MAP.judge_accept ? "judge_accept" : "court_verdict", "wide")}
       <div class="stamp red">SUD QARORI</div>
       <p><b>Ayblanuvchi:</b> ${esc(names)} (o'ylab topilgan shaxs)</p>
-      <p><b>Modda:</b> O'zbekiston Respublikasi Jinoyat kodeksi, ${c.solution.article}-modda — ${esc(c.solution.articleName)}</p>
+      <p><b>Sud qo'llagan modda:</b> O'zbekiston Respublikasi Jinoyat kodeksi, ${c.solution.article}-modda — ${esc(c.solution.articleName)}</p>
       <p><b>Qaror:</b> ${esc(v.text)}</p>
       <p><b>Jazo muddati:</b> ish holatlariga qarab, JK ${c.solution.article}-moddasining tegishli qismida belgilangan doirada. <a href="https://lex.uz" target="_blank" rel="noopener">Rasmiy matn: lex.uz</a></p>
     </div>
@@ -394,13 +410,38 @@ document.addEventListener("click", (e) => {
   if (d.verdict) return go("verdict", { id: d.verdict });
   if (d.tab) { view.tab = d.tab; view.scene = null; view.sus = null; haptic(); return renderCase(); }
   if (d.scene !== undefined && view.name === "case") { view.scene = d.scene || null; return scenes(); }
-  if (d.lab) { if (!spend(COST.lab)) return; P.labs[d.lab] = Date.now() + LAB_TYPES[C.evidence[d.lab].lab.t].secs * 1000; save(); toast("🧪 Tahlilga yuborildi"); return lab(); }
+  if (d.lab) { const m = LAB_MIN[C.evidence[d.lab].lab.t] || 5; P.labs[d.lab] = Date.now() + m * 60000; save(); toast(`🧪 Tahlilga yuborildi. Natija ${m} daqiqada.`); return renderCase(); }
+  if (d.fast) {
+    const [kind, ...rest] = d.fast.split(":"), k = rest.join(":");
+    const until = kind === "lab" ? P.labs[k] : P.dbq[k] && P.dbq[k].until;
+    if (!until || Date.now() >= until) return renderCase();
+    if (!pay(fastPrice(until))) return;
+    if (kind === "lab") P.labs[k] = Date.now() - 1; else P.dbq[k].until = Date.now() - 1;
+    save(); collect(); haptic("medium"); toast("⚡ Natija tayyor!"); return renderCase();
+  }
   if (d.db) { view.db = d.db; return pc(); }
-  if (d.q) { if (!spend(COST.db)) return; P.db.push(d.q); if (d.ev) addEv(d.ev); save(); return pc(); }
+  if (d.q) {
+    const t = d.q.split(":")[0], m = DB_MIN[t];
+    if (!m) { P.db.push(d.q); if (d.ev) addEv(d.ev); save(); return pc(); }
+    P.dbq[d.q] = { until: Date.now() + m * 60000, ev: d.ev || null }; save(); toast(`📨 So'rov yuborildi. Javob ${m} daqiqada.`); return renderCase();
+  }
   if (d.sus !== undefined && view.name === "case") { view.sus = d.sus || null; return talk(); }
   if (d.ask) return ask(+d.ask);
   if (d.show) return showEv(+d.show);
   if (d.mark) { const m = P.marks[d.mark]; P.marks[d.mark] = m === "red" ? "green" : m === "green" ? "" : "red"; save(); return board(); }
 });
+
+// Real vaqt: kutish hisoblagichlari va tayyor natijalar
+setInterval(() => {
+  if (view.name !== "case" || !P) return;
+  document.querySelectorAll("[data-until]").forEach((w) => { w.textContent = "⏳ " + fmt(+w.dataset.until - Date.now()); });
+  document.querySelectorAll("[data-fast]").forEach((b) => { const [kind, ...r] = b.dataset.fast.split(":"), k = r.join(":"); const u = kind === "lab" ? P.labs[k] : P.dbq[k] && P.dbq[k].until; if (u) b.textContent = `⚡ Hozir olish · ${fastPrice(u)} 💰`; });
+  const labReady = Object.keys(P.labs).some((e) => labDone(e) && !(P.seen || []).includes(e));
+  if (collect() || labReady) {
+    P.seen = Object.keys(P.labs).filter(labDone); save();
+    if (labReady) toast("🧪 Laboratoriya natijasi tayyor!");
+    if ($("#modal").classList.contains("hidden")) renderCase();
+  }
+}, 1000);
 
 render();

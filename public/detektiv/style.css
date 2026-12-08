@@ -194,3 +194,13 @@ select { width: 100%; padding: 10px; border-radius: 8px; margin-bottom: 8px; }
   .hero { height: 320px; border-radius: 0 0 20px 20px; }
   .cases { grid-template-columns: 1fr 1fr; }
 }
+
+/* 💰 pul, kutish, sud */
+.clock { display: flex; gap: 10px; flex-wrap: wrap; justify-content: space-between; align-items: center; padding: 8px 14px 4px; }
+.clock b { color: var(--amber); }
+.clock .pn { color: var(--amber); }
+.money { background: rgba(242,181,68,.14); border: 1px solid rgba(242,181,68,.4); color: var(--amber); font-weight: 700; border-radius: 12px; padding: 6px 10px; white-space: nowrap; }
+.wait { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.btn.gold { background: linear-gradient(180deg, #f6c75c, #d99a1e); color: #1a1205; }
+.tico { width: 16px; height: 16px; vertical-align: -3px; border-radius: 4px; display: inline-block; }
+#modal .stamp.red { position: static; display: inline-block; margin: 8px 0 0; transform: rotate(-3deg); }
