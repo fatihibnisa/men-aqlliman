@@ -10,7 +10,8 @@ const $ = (s, r = document) => r.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const MAP = window.IMGMAP || {};
 const img = (k) => (MAP[k] ? `img/${MAP[k]}` : "");
-const pic = (k, cls = "") => (img(k) ? `<img class="${cls}" src="${img(k)}" alt="" loading="lazy" decoding="async">` : `<div class="${cls} noimg"></div>`);
+// Katta (tepadagi) rasmlar darhol, qolganlari ekranga yaqinlashganda yuklanadi
+const pic = (k, cls = "") => (img(k) ? `<img class="${cls}" src="${img(k)}" alt="" ${cls === "full" ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async">` : `<div class="${cls} noimg"></div>`);
 const evImg = (e) => (MAP[`EV-${C.id}-${e}`] ? `EV-${C.id}-${e}` : C.evidence[e].img);
 const haptic = (t = "light") => { try { tg && tg.HapticFeedback && tg.HapticFeedback.impactOccurred(t); } catch (e) {} };
 const clone = (o) => JSON.parse(JSON.stringify(o));
@@ -246,6 +247,14 @@ async function sync() {
   const solved = Object.entries(S.solved).map(([id, s]) => ({ id, pts: s.pts, at: s.at }));
   await call("/api/sync", { solved, pts: S.pts, arrests: S.arrests });
 }
+// Anonim tashrif hisobi (Telegram / sayt) — kuniga bir marta
+(() => {
+  const d = new Date(Date.now() + 18e6).toISOString().slice(0, 10);
+  if (localStorage.getItem("iz_vday") === d) return;
+  let v = localStorage.getItem("iz_vid");
+  if (!v) { v = [...crypto.getRandomValues(new Uint8Array(12))].map((b) => "abcdefghijklmnopqrstuvwxyz0123456789"[b % 36]).join(""); localStorage.setItem("iz_vid", v); }
+  call("/api/visit", { vid: v }).then((r) => r && r.ok && localStorage.setItem("iz_vday", d));
+})();
 const qs = new URLSearchParams(location.search);
 const startParam = (tg && tg.initDataUnsafe && tg.initDataUnsafe.start_param) || "";
 let inviteCode = (qs.get("team") || (startParam.startsWith("team_") ? startParam.slice(5) : "")).toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 6);
@@ -290,7 +299,11 @@ async function renderPrize() {
     const left = p ? Math.max(0, p.ends - Date.now()) : 0, d = Math.floor(left / 86400000), h = Math.floor((left % 86400000) / 3600000), m = Math.floor((left % 3600000) / 60000);
     const cta = !inTg() ? notTg()
       : !p ? `<p class="muted">⏳ Yuklanmoqda…</p>`
-      : !me ? `<button class="btn big gold" id="buy">🎟 Yo'llanma olish — ${sumFmt(p.entry)} so'm (${p.stars} ⭐)</button><p class="muted small">To'lov Telegram Stars orqali, Telegram ichida xavfsiz amalga oshadi.</p>`
+      : !me && p.pending ? `<div class="mine">⏳ Chekingiz tekshirilmoqda. Admin pul tushganini tasdiqlashi bilan ish ochiladi va bot xabar beradi.</div><button class="btn" id="rel">🔄 Yangilash</button>`
+      : !me ? `<p class="muted small center">🎟 Yo'llanma — <b>${sumFmt(p.entry)} so'm</b>. To'lov usulini tanlang:</p>
+        ${!p.pay || p.pay.card ? `<button class="btn big gold" id="card">💳 Karta orqali — chek yuborasiz</button>` : ""}
+        ${!p.pay || p.pay.stars ? `<button class="btn ${p.pay && !p.pay.card ? "big gold" : ""}" id="buy">⭐ Telegram Stars — ${p.stars} ⭐</button>` : ""}
+        <p class="muted small">Karta: botda karta raqami chiqadi → ${sumFmt(p.entry)} so'm o'tkazasiz → chek skrinshotini botga yuborasiz → admin tasdiqlagach ish ochiladi.</p>`
       : me.done ? `<div class="mine">✔ Ishni ochdingiz: <b>${me.pts}</b> ochko${p.mine && p.mine.rank ? ` · hozir <b>#${p.mine.rank}</b>-o'rin` : ""}</div>`
       : me.failed ? `<p class="bad">✖ Bu hafta imkoniyatlar tugadi. Keyingi haftada omad!</p>`
       : `<button class="btn big" data-case="${c.id}">🔥 Tergovni boshlash ›</button><p class="muted small">Imkoniyat: ${3 - me.attempts}/3</p>`;
@@ -312,6 +325,11 @@ async function renderPrize() {
       <a class="help" href="https://t.me/isayevv_uzb" target="_blank" rel="noopener"><span>🛟</span><div><b>To'lov yoki sovrin bo'yicha muammo?</b><small>@isayevv_uzb ga yozing</small></div><em>›</em></a>
     </div>${tabs()}`;
     const b = $("#buy"); if (b) b.onclick = buyEntry;
+    const cd = $("#card"); if (cd) cd.onclick = () => {
+      const u = `https://t.me/${BOT}?start=pay`;
+      if (tg && tg.openTelegramLink) { tg.openTelegramLink(u); if (tg.close) setTimeout(() => tg.close(), 300); } else window.open(u, "_blank");
+    };
+    const rl = $("#rel"); if (rl) rl.onclick = async () => { await loadPrize(); draw(); };
   };
   draw();
   if (inTg()) { await loadPrize(); if (view.name === "prize") draw(); }

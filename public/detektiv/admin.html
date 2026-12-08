@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>IZ — Admin panel</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+:root{--bg:#0d0f14;--card:#161a22;--line:#252b37;--tx:#e9e6df;--mut:#8b93a3;--gold:#e8be50;--ok:#46c37b;--bad:#e5534b;--blue:#5aa9ff}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.4 -apple-system,Segoe UI,Roboto,sans-serif;padding-bottom:80px}
+header{position:sticky;top:0;z-index:5;background:rgba(13,15,20,.95);backdrop-filter:blur(8px);padding:12px 14px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:10px}
+header b{font-size:18px;color:var(--gold);letter-spacing:.5px}header small{color:var(--mut)}header button{margin-left:auto}
+nav{position:fixed;bottom:0;left:0;right:0;display:grid;grid-template-columns:repeat(5,1fr);background:#11141b;border-top:1px solid var(--line);z-index:5}
+nav button{background:none;border:0;color:var(--mut);padding:9px 0 12px;font-size:11px;display:flex;flex-direction:column;align-items:center;gap:2px;position:relative}
+nav button span{font-size:20px}nav button.on{color:var(--gold)}
+nav i{position:absolute;top:4px;right:calc(50% - 22px);background:var(--bad);color:#fff;font-style:normal;font-size:10px;border-radius:9px;padding:1px 5px}
+main{padding:14px}h2{font-size:16px;margin:18px 0 8px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.st{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px}
+.st small{color:var(--mut);display:block;font-size:12px}.st b{font-size:22px;display:block;margin-top:2px}.st em{font-style:normal;color:var(--mut);font-size:12px}
+.st.gold{border-color:#5a4a1f;background:linear-gradient(135deg,#2a2210,#161a22)}.st.gold b{color:var(--gold)}
+.st.warn{border-color:#5c2a27}.st.warn b{color:var(--bad)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:12px}
+.rc img{width:100%;border-radius:10px;background:#000;min-height:120px;display:block;cursor:zoom-in}
+.rc .meta{display:flex;justify-content:space-between;gap:8px;margin:8px 0;font-size:13px;color:var(--mut)}
+.rc .meta b{color:var(--tx);font-size:15px}
+.row{display:flex;gap:8px}.row>*{flex:1}
+button,.btn{font:inherit;border:0;border-radius:11px;padding:11px 12px;background:#232a37;color:var(--tx);cursor:pointer}
+button:disabled{opacity:.5}
+.ok{background:var(--ok);color:#06210f;font-weight:700}.no{background:var(--bad);color:#fff;font-weight:700}.g{background:var(--gold);color:#1d1606;font-weight:700}
+.seg{display:flex;gap:6px;overflow-x:auto;margin-bottom:12px}.seg button{padding:7px 12px;font-size:13px;white-space:nowrap}.seg button.on{background:var(--gold);color:#1d1606;font-weight:700}
+table{width:100%;border-collapse:collapse;font-size:13px}td,th{padding:8px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}th{color:var(--mut);font-weight:500;font-size:12px}
+td.n{text-align:right;font-variant-numeric:tabular-nums;font-weight:700}
+.tag{display:inline-block;font-size:11px;padding:1px 6px;border-radius:6px;background:#2b3240;color:var(--mut);margin-left:4px}
+.tag.r{background:#4a1f1d;color:#ff9b94}.tag.g{background:#1d3b28;color:#8be3ad}.tag.y{background:#3e3315;color:var(--gold)}
+.mut{color:var(--mut)}.small{font-size:12px}
+input{width:100%;font:inherit;background:#0f1218;border:1px solid var(--line);color:var(--tx);border-radius:10px;padding:11px;margin:4px 0 10px}
+label{font-size:13px;color:var(--mut)}
+.toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#2b3240;padding:10px 16px;border-radius:12px;z-index:9;max-width:90%;box-shadow:0 6px 20px #0008}
+.lock{text-align:center;padding:60px 20px}.lock b{font-size:44px;display:block}
+.zoom{position:fixed;inset:0;background:#000e;z-index:20;display:flex;align-items:center;justify-content:center}.zoom img{max-width:100%;max-height:100%}
+.log li{padding:7px 0;border-bottom:1px solid var(--line);font-size:13px;list-style:none}.log{padding:0;margin:0}
+.bar{height:8px;border-radius:5px;background:#232a37;overflow:hidden;margin-top:6px}.bar i{display:block;height:100%;background:var(--gold)}
+</style>
+</head>
+<body>
+<header><b>🛡 IZ Admin</b><small id="wk"></small><button id="refresh" title="Yangilash">🔄</button></header>
+<main id="m"><p class="mut">⏳ Yuklanmoqda…</p></main>
+<nav id="nav">
+  <button data-t="stats" class="on"><span>📊</span>Statistika</button>
+  <button data-t="receipts"><span>🧾</span>Cheklar<i id="pc" hidden></i></button>
+  <button data-t="top"><span>🏆</span>Reyting</button>
+  <button data-t="users"><span>👤</span>O'yinchilar</button>
+  <button data-t="settings"><span>⚙️</span>Sozlama</button>
+</nav>
+<script src="admin.js?v=2"></script>
+</body>
+</html>

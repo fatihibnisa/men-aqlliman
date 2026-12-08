@@ -1,0 +1,8 @@
+# Cloudflare'ga joylash: uchala o'yin (Men aqlliman, Sirli davra, IZ detektiv) — "public" papkasi.
+# Joylash: npx wrangler deploy
+name = "men-aqlliman"
+compatibility_date = "2025-06-01"
+
+[assets]
+directory = "./public"
+not_found_handling = "404-page"
